@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Russkiy: Learn Russian</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --bg:#f6f3ec; --card:#fff; --ink:#1d2433; --mute:#6b7385; --line:#e3ded2;
+  --green:#1f8a5f; --green-d:#16694730; --greenb:#16694a; --greenbg:#dff3e8;
+  --red:#d64545; --redd:#a82f2f; --redbg:#fbe3e3;
+  --blue:#2f6fdb; --blued:#2455ab; --gold:#e0a82e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+header.top{display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--card);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:800;font-size:20px;letter-spacing:.2px;cursor:pointer}
+.logo span{color:var(--green)}
+.sp{flex:1}
+.stat{font-weight:700;padding:6px 12px;border-radius:999px;background:var(--bg)}
+.iconbtn{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 10px}
+main{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:28px;margin:6px 0 4px}
+h2{font-size:22px;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 18px}
+.banner{background:#fff6dc;border:2px solid #f0d98b;border-radius:14px;padding:12px 14px;margin:0 0 16px;font-size:14px}
+.btn{border:0;border-radius:14px;padding:12px 22px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;font-size:14px;background:var(--green);color:#fff;box-shadow:0 4px 0 var(--greenb)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--greenb)}
+.btn.blue{background:var(--blue);box-shadow:0 4px 0 var(--blued)}
+.btn.blue:active{box-shadow:0 1px 0 var(--blued)}
+.btn.red{background:var(--red);box-shadow:0 4px 0 var(--redd)}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.sm{padding:8px 14px;font-size:12px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.cards{display:grid;gap:14px}
+.hubs{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-bottom:26px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px}
+.hub{display:flex;flex-direction:column;gap:10px}
+.hub .big{font-size:42px;line-height:1;font-weight:800;color:var(--green)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.unit{display:flex;align-items:center;gap:16px}
+.unit .ico{font-size:34px;width:56px;height:56px;border-radius:16px;background:var(--greenbg);display:grid;place-items:center;flex:none}
+.unit .meta{flex:1;min-width:0}
+.unit .meta b{font-size:18px}
+.unit .meta small{display:block;color:var(--mute)}
+.stars{letter-spacing:2px;color:var(--gold)}
+.stars .off{color:#d8d2c2}
+/* alphabet grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+.tile{background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;padding:10px 4px;text-align:center}
+.tile:hover{border-color:var(--green)}
+.tile.seen{background:var(--greenbg);border-color:#a9d9bf}
+.tile .L{font-size:30px;font-weight:800}
+.tile small{color:var(--mute);display:block;font-size:12px}
+.overlay{position:fixed;inset:0;background:rgba(20,25,40,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.modal{background:var(--card);border-radius:22px;max-width:480px;width:100%;padding:22px;max-height:92vh;overflow:auto}
+.modal .letters{font-size:84px;font-weight:800;text-align:center;line-height:1.1;color:var(--green)}
+.modal .nm{text-align:center;color:var(--mute);margin-bottom:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 14px}
+.kv b{color:var(--mute);font-weight:600}
+/* session */
+.session{display:flex;flex-direction:column;min-height:calc(100vh - 120px)}
+.sbar{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.sbar .x{background:none;border:0;font-size:22px;color:var(--mute)}
+.prog{flex:1;height:16px;border-radius:99px;background:#e6e1d4;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .35s}
+.ttl{color:var(--mute);font-weight:700;font-size:14px}
+.stage{flex:1;text-align:center}
+.stage h2{margin-bottom:18px}
+.bigw{font-size:54px;font-weight:800;line-height:1.15;margin:8px 0 2px}
+.tr{color:var(--mute);font-size:20px}
+.en{font-size:20px;font-weight:600;margin-top:4px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:22px;text-align:left}
+.opt{background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;padding:16px 18px;font-size:20px;font-weight:700;text-align:center}
+.opt:hover{background:#faf8f3}
+.opt.good{background:var(--greenbg);border-color:var(--green)}
+.opt.bad{background:var(--redbg);border-color:var(--red)}
+.opt.letter{font-size:36px;padding:12px}
+.opt[disabled]{pointer-events:none}
+.foot{margin-top:24px;border-top:2px solid var(--line);padding-top:16px;min-height:90px;border-radius:0}
+.foot.good{background:var(--greenbg);border-color:#a9d9bf;margin:24px -16px -60px;padding:16px;border-radius:18px 18px 0 0}
+.foot.bad{background:var(--redbg);border-color:#f0b4b4;margin:24px -16px -60px;padding:16px;border-radius:18px 18px 0 0}
+.fb{display:flex;align-items:center;gap:16px;justify-content:space-between;text-align:left}
+.foot.good .fb b{color:var(--greenb);font-size:20px}
+.foot.bad .fb b{color:var(--redd);font-size:20px}
+.footrow{display:flex;justify-content:flex-end;gap:10px}
+input.ans{width:100%;max-width:520px;font-size:28px;padding:12px 16px;border:2px solid var(--line);border-radius:14px;text-align:center;background:var(--card)}
+input.ans:focus{outline:none;border-color:var(--blue)}
+.kb{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:16px auto 0;max-width:560px}
+.kb button{min-width:38px;padding:8px 6px;border:2px solid var(--line);border-bottom-width:4px;border-radius:10px;background:var(--card);font-size:18px;font-weight:700}
+.kb button.wide{min-width:110px}
+.mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:40px;box-shadow:0 6px 0 var(--blued);margin:18px auto 6px;display:grid;place-items:center}
+.mic:active{transform:translateY(4px);box-shadow:0 2px 0 var(--blued)}
+.mic.rec{background:var(--red);box-shadow:0 6px 0 var(--redd);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.status{min-height:48px;margin-top:8px;font-size:16px}
+.words span{display:inline-block;margin:2px 4px;padding:2px 10px;border-radius:10px;font-weight:800;font-size:26px}
+.words .ok{background:var(--greenbg);color:var(--greenb)}
+.words .no{background:var(--redbg);color:var(--redd)}
+.meter{height:10px;border-radius:99px;background:#e6e1d4;max-width:300px;margin:8px auto;overflow:hidden}
+.meter i{display:block;height:100%}
+.done{text-align:center;padding-top:30px}
+.done .trophy{font-size:80px}
+.sums{display:flex;gap:14px;justify-content:center;margin:18px 0 26px;flex-wrap:wrap}
+.sums div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 22px}
+.sums b{display:block;font-size:26px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+select,input[type=range]{font:inherit}
+select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100%}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px}
+@media (max-width:520px){.bigw{font-size:42px}.unit{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" id="logo">Рус<span>ский</span></div>
+  <div class="sp"></div>
+  <div class="stat" id="stStreak">🔥 0</div>
+  <div class="stat" id="stXp">⭐ 0 XP</div>
+  <button class="iconbtn" id="btnSet" aria-label="Settings">⚙️</button>
+</header>
+<main id="app"></main>
+
+<script>
+"use strict";
+/* ============================ DATA ============================ */
+const LETTERS = [
+ ['А','а','a','as in "father"','автобус','avtoboos','bus'],
+ ['Б','бэ','b','as in "boy"','брат','brat','brother'],
+ ['В','вэ','v','as in "van"','вода','vada','water'],
+ ['Г','гэ','g','as in "go"','город','gorat','city'],
+ ['Д','дэ','d','as in "dog"','дом','dom','house'],
+ ['Е','е','ye','as in "yes"','еда','yeda','food'],
+ ['Ё','ё','yo','as in "yo-yo"','ёлка','yolka','fir tree'],
+ ['Ж','жэ','zh','as the "s" in "measure"','жук','zhook','beetle'],
+ ['З','зэ','z','as in "zoo"','зима','zeema','winter'],
+ ['И','и','ee','as in "see"','игра','eegra','game'],
+ ['Й','и краткое','y','short sound, as the "y" in "boy"','йогурт','yogoort','yogurt'],
+ ['К','ка','k','as in "sky"','кот','kot','cat'],
+ ['Л','эль','l','as in "lamp"','лампа','lampa','lamp'],
+ ['М','эм','m','as in "mom"','мама','mama','mom'],
+ ['Н','эн','n','as in "no"','нос','nos','nose'],
+ ['О','о','o','as in "more" (unstressed it sounds like "a")','окно','akno','window'],
+ ['П','пэ','p','as in "spin"','папа','papa','dad'],
+ ['Р','эр','r','rolled, like Spanish "rr"','рыба','ryba','fish'],
+ ['С','эс','s','as in "sun"','сок','sok','juice'],
+ ['Т','тэ','t','as in "stop"','театр','tee-atr','theater'],
+ ['У','у','oo','as in "food"','утро','ootra','morning'],
+ ['Ф','эф','f','as in "fan"','фото','foto','photo'],
+ ['Х','ха','kh','breathy, like "loch"','хлеб','khlyep','bread'],
+ ['Ц','цэ','ts','as in "cats"','цирк','tsirk','circus'],
+ ['Ч','че','ch','as in "chair"','чай','chai','tea'],
+ ['Ш','ша','sh','as in "shop"','школа','shkola','school'],
+ ['Щ','ща','shch','a long, soft "sh", like "fresh sheep"','борщ','borshch','borscht'],
+ ['Ъ','твёрдый знак','(hard sign)','no sound, it separates a consonant from the vowel after it','подъезд','padyezd','building entrance'],
+ ['Ы','ы','ih','like the "i" in "bit", said further back in the mouth','мы','my','we'],
+ ['Ь','мягкий знак','(soft sign)','no sound, it softens the consonant before it','день','dyen','day'],
+ ['Э','э','e','as in "bed"','это','eta','this'],
+ ['Ю','ю','yu','as in "you"','юг','yook','south'],
+ ['Я','я','ya','as in "yard"','яблоко','yabloka','apple'],
+].map(a=>({ch:a[0],name:a[1],snd:a[2],hint:a[3],word:a[4],wtr:a[5],wen:a[6]}));
+
+const UNITS = [
+ {id:'basics',icon:'👋',name:'Basics',words:[
+  ['Привет','preevyet','hello'],['Пока','paka','bye'],['Спасибо','spaseeba','thank you'],['Пожалуйста','pazhalooysta','please'],
+  ['Да','da','yes'],['Нет','nyet','no'],['Извините','eezveeneetye','excuse me'],['Хорошо','kharasho','good, okay']]},
+ {id:'family',icon:'👪',name:'Family',words:[
+  ['мама','mama','mom'],['папа','papa','dad'],['брат','brat','brother'],['сестра','syestra','sister'],
+  ['бабушка','baboosh-ka','grandmother'],['дедушка','dyedoosh-ka','grandfather'],['сын','syn','son'],['дочь','doch','daughter']]},
+ {id:'food',icon:'🍞',name:'Food and drink',words:[
+  ['хлеб','khlyep','bread'],['вода','vada','water'],['молоко','malako','milk'],['чай','chai','tea'],
+  ['кофе','kofye','coffee'],['яблоко','yabloka','apple'],['суп','soop','soup'],['сыр','syr','cheese']]},
+ {id:'numbers',icon:'🔢',name:'Numbers 1 to 10',words:[
+  ['один','adeen','one'],['два','dva','two'],['три','tree','three'],['четыре','chityrye','four'],['пять','pyat','five'],
+  ['шесть','shest','six'],['семь','syem','seven'],['восемь','vosyem','eight'],['девять','dyevyat','nine'],['десять','dyesyat','ten']]},
+ {id:'colors',icon:'🎨',name:'Colors',words:[
+  ['красный','krasny','red'],['синий','seeniy','blue'],['зелёный','zyelyony','green'],['жёлтый','zhyolty','yellow'],
+  ['белый','byely','white'],['чёрный','chyorny','black'],['серый','syery','gray']]},
+ {id:'animals',icon:'🐾',name:'Animals',words:[
+  ['кот','kot','cat'],['собака','sabaka','dog'],['птица','ptitsa','bird'],['рыба','ryba','fish'],
+  ['лошадь','loshad','horse'],['корова','karova','cow'],['медведь','myedvyet','bear'],['мышь','mysh','mouse']]},
+ {id:'phrases',icon:'💬',name:'Useful phrases',words:[
+  ['Доброе утро','dobraye ootra','good morning'],['Добрый вечер','dobry vyechyer','good evening'],
+  ['Спокойной ночи','spakoynoy nochee','good night'],['Как дела?','kak dyela','how are you?'],
+  ['Меня зовут','myenya zavoot','my name is'],['Я не понимаю','ya nye paneemayu','I do not understand'],
+  ['Сколько стоит?','skolka stoeet','how much is it?'],['Где туалет?','gdye tooalyet','where is the restroom?']]},
+].map(u=>({...u,words:u.words.map(w=>({ru:w[0],tr:w[1],en:w[2]}))}));
+
+/* ============================ STATE ============================ */
+const KEY='russkiy-v1';
+let S=Object.assign({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function touchStreak(){
+  const t=today(); if(S.last===t) return;
+  const y=new Date(); y.setDate(y.getDate()-1);
+  S.streak = (S.last===today(y)) ? S.streak+1 : 1; S.last=t; save();
+}
+function liveStreak(){ // show 0 if a day was missed
+  const y=new Date(); y.setDate(y.getDate()-1);
+  return (S.last===today()||S.last===today(y)) ? S.streak : 0;
+}
+function paintStats(){
+  document.getElementById('stStreak').textContent='🔥 '+liveStreak();
+  document.getElementById('stXp').textContent='⭐ '+S.xp+' XP';
+}
+
+/* ============================ HELPERS ============================ */
+const $=(s,r=document)=>r.querySelector(s);
+const app=$('#app');
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle(a.slice()).slice(0,n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const allWords=()=>UNITS.flatMap(u=>u.words);
+
+/* ============================ SPEECH OUT ============================ */
+let ruVoices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  ruVoices=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang));
+  const b=$('#voiceBanner'); if(b) b.style.display=ruVoices.length?'none':'block';
+}
+if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=loadVoices; loadVoices(); }
+function pickVoice(){
+  if(!ruVoices.length) return null;
+  return ruVoices.find(v=>v.voiceURI===S.voice) || ruVoices.find(v=>/google/i.test(v.name)) || ruVoices[0];
+}
+function say(text,slow=false){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  setTimeout(()=>{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='ru-RU'; const v=pickVoice(); if(v) u.voice=v;
+    u.rate = slow ? S.slow : 0.95;
+    speechSynthesis.speak(u);
+  },40);
+}
+
+/* ============================ SPEECH IN ============================ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null;
+function stopAudio(){ try{speechSynthesis.cancel()}catch(e){} try{rec&&rec.abort()}catch(e){} rec=null; }
+function listen(){
+  return new Promise((res,rej)=>{
+    if(!SR) return rej('unsupported');
+    try{speechSynthesis.cancel()}catch(e){}
+    const r=new SR(); rec=r;
+    r.lang='ru-RU'; r.maxAlternatives=6; r.interimResults=false; r.continuous=false;
+    let got=false;
+    r.onresult=e=>{got=true; const alts=[]; for(const a of e.results[0]) alts.push(a.transcript); res(alts)};
+    r.onerror=e=>{ if(!got) rej(e.error||'error') };
+    r.onend=()=>{ if(!got) rej('no-speech') };
+    try{r.start()}catch(e){rej('error')}
+  });
+}
+const DIGITS={'0':'ноль','1':'один','2':'два','3':'три','4':'четыре','5':'пять','6':'шесть','7':'семь','8':'восемь','9':'девять','10':'десять'};
+function norm(s){
+  return s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()
+    .split(' ').map(w=>DIGITS[w]||w).join(' ');
+}
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i];
+    for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+    p=c; }
+  return p[n];
+}
+const sim=(a,b)=>{const L=Math.max(a.length,b.length); return L?1-lev(a,b)/L:1};
+function judge(target,alts){
+  const t=norm(target); let best=-1,heard=alts[0]||'';
+  for(const a of alts){ const s=sim(t,norm(a)); if(s>best){best=s;heard=a} }
+  const ok = best>=0.85 || (t.length>=7 && best>=0.8);
+  return {score:Math.max(best,0),heard,verdict: ok?'correct': best>=0.6?'close':'wrong'};
+}
+function wordMarks(target,heard){
+  const hw=norm(heard).split(' ');
+  return norm(target).split(' ').map((w,i)=>{
+    const shown=target.replace(/[?!.,]/g,'').split(/\s+/)[i]||w;
+    return {w:shown, ok:hw.some(x=>sim(w,x)>=0.75)};
+  });
+}
+const SR_ERR={
+  'not-allowed':'Microphone access is blocked. Allow it from the icon in the address bar, then try again.',
+  'service-not-allowed':'Microphone access is blocked. Allow it from the icon in the address bar, then try again.',
+  'no-speech':'I did not hear anything. Tap the mic and speak right after it turns red.',
+  'audio-capture':'No microphone was found.',
+  'network':'Speech recognition in Chrome needs an internet connection.',
+  'aborted':'Stopped.',
+  'error':'Something went wrong with the microphone. Try again.'
+};
+
+/* ============================ ROUTER / VIEWS ============================ */
+function go(view,arg){
+  stopAudio(); document.onkeydown=null; window.scrollTo(0,0); paintStats();
+  ({home:viewHome,alpha:viewAlpha}[view])(arg);
+}
+$('#logo').onclick=()=>go('home');
+
+function stars(n){ return '<span class="stars">'+[0,1,2,3,4].map(i=>i<n?'★':'<span class="off">★</span>').join('')+'</span>'; }
+
+function viewHome(){
+  const seen=Object.keys(S.letters).length;
+  app.innerHTML=`
+  <h1>Привет! Let's learn Russian.</h1>
+  <p class="sub">Pick the alphabet or a unit. Use the speaker to hear words, the turtle to hear them slowly, and the mic to be checked.</p>
+  <div class="banner" id="voiceBanner" style="display:none"><b>No Russian voice found on this device.</b> Chrome and Edge usually provide one online. Otherwise install a Russian voice in your system speech settings, then reload this page.</div>
+  ${SR?'':'<div class="banner"><b>Speech recognition is not available in this browser.</b> Use Chrome, Edge or Safari to be checked on your pronunciation. Everything else still works.</div>'}
+  <div class="cards hubs">
+    <div class="card hub"><div class="big">А Б В</div><div><b>Alphabet</b><div class="sub" style="margin:0">${seen} of 33 letters seen</div></div>
+      <div class="row"><button class="btn" id="hLearn">Learn</button><button class="btn blue" id="hQuiz">Quiz</button><button class="btn ghost" id="hSpeak">Speak</button></div></div>
+    <div class="card hub"><div class="big">🎤</div><div><b>Free pronunciation check</b><div class="sub" style="margin:0">Random words from every unit</div></div>
+      <div class="row"><button class="btn blue" id="hMix">Start</button></div></div>
+  </div>
+  <h2>Units</h2>
+  <div class="cards" id="units"></div>`;
+  $('#hLearn').onclick=()=>go('alpha');
+  $('#hQuiz').onclick=()=>alphaQuiz();
+  $('#hSpeak').onclick=()=>alphaSpeak();
+  $('#hMix').onclick=()=>runSession({title:'Pronunciation',exercises:pick(allWords(),10).map(speakEx),onDone:()=>go('home')});
+  const box=$('#units');
+  UNITS.forEach(u=>{
+    const lv=S.units[u.id]||0, el=document.createElement('div');
+    el.className='card unit';
+    el.innerHTML=`<div class="ico">${u.icon}</div><div class="meta"><b>${u.name}</b><small>${u.words.length} words</small>${stars(Math.min(lv,5))}</div>
+      <div class="row"><button class="btn">Lesson</button><button class="btn ghost" title="Speaking practice only">Speak</button></div>`;
+    const [b1,b2]=el.querySelectorAll('button');
+    b1.onclick=()=>startLesson(u); b2.onclick=()=>runSession({title:u.name+' (speaking)',exercises:shuffle(u.words.slice()).map(speakEx),onDone:()=>go('home')});
+    box.appendChild(el);
+  });
+  loadVoices();
+}
+
+/* ---------- Alphabet view ---------- */
+function viewAlpha(){
+  app.innerHTML=`
+  <div class="tabs"><button class="btn ghost sm" id="back">← Back</button><button class="btn blue sm" id="q">Quiz</button><button class="btn sm" id="sp">Speak drill</button></div>
+  <h1>The Russian alphabet</h1>
+  <p class="sub">Tap a letter to hear it, see an example word, and practice saying it. Green tiles are letters you have opened.</p>
+  <div class="grid" id="grid"></div>`;
+  $('#back').onclick=()=>go('home'); $('#q').onclick=alphaQuiz; $('#sp').onclick=alphaSpeak;
+  const g=$('#grid');
+  LETTERS.forEach(l=>{
+    const b=document.createElement('button');
+    b.className='tile'+(S.letters[l.ch]?' seen':'');
+    b.innerHTML=`<div class="L">${l.ch}${l.ch.toLowerCase()}</div><small>${esc(l.snd)}</small>`;
+    b.onclick=()=>letterModal(l,b);
+    g.appendChild(b);
+  });
+}
+function letterModal(l,tile){
+  S.letters[l.ch]=Math.max(S.letters[l.ch]||0,1); save(); tile.classList.add('seen');
+  const o=document.createElement('div'); o.className='overlay';
+  o.innerHTML=`<div class="modal">
+    <div class="letters">${l.ch}${l.ch.toLowerCase()}</div>
+    <div class="nm">Letter name: <b>${esc(l.name)}</b></div>
+    <div class="kv"><b>Sound</b><span><b style="color:var(--ink)">${esc(l.snd)}</b>, ${esc(l.hint)}</span>
+      <b>Example</b><span style="font-size:20px"><b>${l.word}</b> (${esc(l.wtr)}) means ${esc(l.wen)}</span></div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="btn sm" data-a="n">🔊 Letter</button>
+      <button class="btn sm" data-a="w">🔊 Word</button>
+      <button class="btn blue sm" data-a="s">🐢 Word slowly</button></div>
+    <div style="text-align:center"><button class="mic" data-a="m" style="width:76px;height:76px;font-size:30px">🎤</button>
+      <div class="status" id="ms">Tap the mic and say <b>${l.word}</b></div></div>
+    <div class="footrow"><button class="btn ghost sm" data-a="c">Close</button></div></div>`;
+  document.body.appendChild(o);
+  const close=()=>{stopAudio();o.remove()};
+  o.onclick=e=>{if(e.target===o) close()};
+  o.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
+    const a=b.dataset.a;
+    if(a==='n') say(l.name); else if(a==='w') say(l.word); else if(a==='s') say(l.word,true); else if(a==='c') close();
+    else if(a==='m'){
+      const st=$('#ms',o); b.classList.add('rec'); st.textContent='Listening...';
+      try{
+        const j=judge(l.word,await listen());
+        st.innerHTML = j.verdict==='correct' ? `✅ Correct! I heard <b>${esc(j.heard)}</b>.`
+          : `${j.verdict==='close'?'🟡 Almost':'❌ Not yet'}. I heard <b>${esc(j.heard)}</b>. Try again.`;
+        if(j.verdict==='correct'){S.letters[l.ch]=2;save()}
+      }catch(e){ st.textContent=SR_ERR[e]||SR_ERR.error; if(e==='unsupported') st.textContent='Speech recognition is not available in this browser. Use Chrome, Edge or Safari.'; }
+      b.classList.remove('rec');
+    }
+  });
+}
+function alphaQuiz(){
+  const qs=[];
+  pick(LETTERS,12).forEach((l,i)=>{
+    const others=()=>pick(LETTERS.filter(x=>x!==l),3);
+    const t=i%3;
+    if(t===0){ // hear the name, pick the letter
+      qs.push({type:'choice',q:'Which letter do you hear?',audio:l.name,autoplay:true,letterOpts:true,
+        options:shuffle([{label:l.ch+l.ch.toLowerCase(),ok:true},...others().map(x=>({label:x.ch+x.ch.toLowerCase()}))]),
+        answer:l.ch+l.ch.toLowerCase(),mark:l.ch});
+    }else if(t===1){ // see letter, pick sound
+      const seen=new Set([l.snd]); const od=[]; for(const x of shuffle(LETTERS.filter(x=>x!==l))){ if(!seen.has(x.snd)){seen.add(x.snd);od.push(x); if(od.length===3) break;} }
+      qs.push({type:'choice',q:'What sound does this letter make?',big:l.ch+l.ch.toLowerCase(),
+        options:shuffle([{label:l.snd,ok:true},...od.map(x=>({label:x.snd}))]),answer:l.snd+' ('+l.hint+')',mark:l.ch});
+    }else{ // hear a word, pick its first letter
+      const pool=LETTERS.filter(x=>!'ЪЬЫ'.includes(x.ch));
+      const L2=pool.includes(l)?l:pick(pool,1)[0];
+      qs.push({type:'choice',q:'Which letter does this word start with?',audio:L2.word,autoplay:true,big:L2.word,sub:L2.wen,letterOpts:true,
+        options:shuffle([{label:L2.ch+L2.ch.toLowerCase(),ok:true},...pick(pool.filter(x=>x!==L2),3).map(x=>({label:x.ch+x.ch.toLowerCase()}))]),
+        answer:L2.ch+L2.ch.toLowerCase(),mark:L2.ch});
+    }
+  });
+  runSession({title:'Alphabet quiz',exercises:qs,onDone:()=>go('alpha')});
+}
+function alphaSpeak(){
+  const ex=pick(LETTERS,10).map(l=>({type:'speak',ru:l.word,tr:l.wtr,en:l.wen,note:`Letter ${l.ch}${l.ch.toLowerCase()} (${l.snd})`,mark:l.ch}));
+  runSession({title:'Alphabet speaking',exercises:ex,onDone:()=>go('alpha')});
+}
+
+/* ---------- Lessons ---------- */
+function speakEx(w){ return {type:'speak',ru:w.ru,tr:w.tr,en:w.en}; }
+function startLesson(u){
+  const W=u.words, pool=allWords(), ex=[];
+  W.forEach(w=>ex.push({type:'card',ru:w.ru,tr:w.tr,en:w.en}));
+  const ruOpts=w=>shuffle([{label:w.ru,ok:true},...pick(W.filter(x=>x!==w).concat(pool.filter(x=>!W.includes(x))).filter((x,i,a)=>a.findIndex(y=>y.ru===x.ru)===i).slice(0,40),3).map(x=>({label:x.ru}))]);
+  const enOpts=w=>{ const others=pick(W.filter(x=>x!==w).concat(pool.filter(x=>!W.includes(x))).filter(x=>x.en!==w.en),3); return shuffle([{label:w.en,ok:true},...others.map(x=>({label:x.en}))]); };
+  const mid=[];
+  W.forEach((w,i)=>{
+    if(i%2===0) mid.push({type:'choice',q:'What does this mean?',audio:w.ru,autoplay:true,big:w.ru,sub:w.tr,options:enOpts(w),answer:w.en});
+    else mid.push({type:'choice',q:'How do you say "'+esc(w.en)+'"?',audio:w.ru,big:'',options:ruOpts(w),answer:w.ru,speakOnPick:w.ru});
+  });
+  shuffle(mid).forEach(e=>ex.push(e));
+  pick(W,Math.min(4,W.length)).forEach(w=>ex.push({type:'type',ru:w.ru,en:w.en,tr:w.tr}));
+  pick(W,Math.min(5,W.length)).forEach(w=>ex.push(speakEx(w)));
+  runSession({title:u.name,exercises:ex,onDone:r=>{ if(r.finished){ S.units[u.id]=(S.units[u.id]||0)+1; save(); } go('home'); }});
+}
+
+/* ============================ SESSION ENGINE ============================ */
+function runSession({title,exercises,onDone}){
+  stopAudio();
+  const queue=exercises.slice();
+  const total=exercises.filter(e=>e.type!=='card').length||1;
+  let done=0,wrong=0,xp=0,quit=false;
+  app.innerHTML=`<div class="session"><div class="sbar"><button class="x" id="sx" aria-label="Quit">✕</button><div class="prog"><i id="pf"></i></div><span class="ttl">${esc(title)}</span></div>
+    <div class="stage" id="stage"></div><div class="foot" id="foot"></div></div>`;
+  const stage=$('#stage'),foot=$('#foot');
+  $('#sx').onclick=()=>{ if(confirm('Quit this session? Progress in it will be lost.')){quit=true;stopAudio();document.onkeydown=null;onDone({finished:false})} };
+  const prog=()=>{$('#pf').style.width=Math.min(100,done/total*100)+'%'};
+
+  function audioRow(text){
+    return `<div class="row" style="justify-content:center;margin:10px 0"><button class="btn sm" data-p="1">🔊 Normal</button><button class="btn blue sm" data-p="0">🐢 Slow</button></div>`;
+  }
+  function bindAudio(root,text){ root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>say(text,b.dataset.p==='0')); }
+
+  function feedback(ex,ok,msg){
+    document.onkeydown=null;
+    if(ok){ done++; xp+=ex.retry?5:10; if(ex.mark){S.letters[ex.mark]=2} }
+    else { wrong++; if(!ex.retry) queue.push({...ex,retry:true}); else done++; }
+    prog();
+    foot.className='foot '+(ok?'good':'bad');
+    foot.innerHTML=`<div class="fb"><div><b>${ok?pick(['Correct!','Great!','Well done!','Nice!'],1)[0]:'Not quite'}</b><div>${msg||''}</div></div><button class="btn ${ok?'':'red'}" id="go">Continue</button></div>`;
+    $('#go').onclick=next; $('#go').focus();
+    document.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault();next()} };
+  }
+
+  function next(){
+    if(quit) return;
+    stopAudio(); document.onkeydown=null; foot.className='foot'; foot.innerHTML='';
+    const ex=queue.shift();
+    if(!ex) return finish();
+    ({card:rCard,choice:rChoice,type:rType,speak:rSpeak}[ex.type])(ex);
+  }
+
+  function finish(){
+    stopAudio(); document.onkeydown=null;
+    touchStreak(); S.xp+=xp; save(); paintStats();
+    const acc=Math.round(done/(done+wrong)*100)||100;
+    $('#pf').style.width='100%';
+    app.innerHTML=`<div class="done"><div class="trophy">🏆</div><h1>Session complete</h1>
+      <div class="sums"><div><b>+${xp}</b>XP</div><div><b>${acc}%</b>Accuracy</div><div><b>🔥 ${S.streak}</b>Day streak</div></div>
+      <button class="btn" id="fin">Continue</button></div>`;
+    $('#fin').onclick=()=>onDone({finished:true});
+  }
+
+  /* --- card --- */
+  function rCard(ex){
+    stage.innerHTML=`<h2>${ex.note?esc(ex.note):'New word'}</h2><div class="bigw">${esc(ex.ru)}</div><div class="tr">${esc(ex.tr)}</div><div class="en">${esc(ex.en)}</div>${audioRow()}`;
+    bindAudio(stage,ex.ru); setTimeout(()=>say(ex.ru),200);
+    foot.innerHTML=`<div class="footrow"><button class="btn" id="go">Continue</button></div>`;
+    $('#go').onclick=next; document.onkeydown=e=>{if(e.key==='Enter')next()};
+  }
+
+  /* --- multiple choice --- */
+  function rChoice(ex){
+    const opts=shuffle(ex.options.slice());
+    stage.innerHTML=`<h2>${ex.q}</h2>${ex.big?`<div class="bigw">${esc(ex.big)}</div>`:''}${ex.sub?`<div class="en">${esc(ex.sub)}</div>`:''}
+      ${ex.audio?audioRow():''}
+      <div class="opts">${opts.map((o,i)=>`<button class="opt${ex.letterOpts?' letter':''}" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>`;
+    if(ex.audio){ bindAudio(stage,ex.audio); if(ex.autoplay) setTimeout(()=>say(ex.audio),250); }
+    const btns=[...stage.querySelectorAll('.opt')];
+    const choose=i=>{
+      const o=opts[i]; btns.forEach(b=>b.disabled=true);
+      btns[i].classList.add(o.ok?'good':'bad');
+      if(!o.ok) btns[opts.findIndex(x=>x.ok)].classList.add('good');
+      if(ex.speakOnPick) say(ex.speakOnPick);
+      feedback(ex,!!o.ok,o.ok?'':'Answer: <b>'+esc(ex.answer)+'</b>');
+    };
+    btns.forEach((b,i)=>b.onclick=()=>choose(i));
+    document.onkeydown=e=>{ const n=parseInt(e.key); if(n>=1&&n<=btns.length) choose(n-1); };
+  }
+
+  /* --- typing --- */
+  const KB='йцукенгшщзхъфывапролджэячсмитьбюё'.split('');
+  function rType(ex){
+    stage.innerHTML=`<h2>Type what you hear in Russian</h2><div class="en">${esc(ex.en)}</div>${audioRow()}
+      <input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in Russian">
+      <div class="kb">${KB.map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button class="wide" data-k=" ">space</button><button class="wide" data-k="⌫">⌫</button></div>`;
+    bindAudio(stage,ex.ru); setTimeout(()=>say(ex.ru),250);
+    const inp=$('#ans'); inp.focus();
+    stage.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+      if(b.dataset.k==='⌫') inp.value=inp.value.slice(0,-1); else inp.value+=b.dataset.k; inp.focus();
+    });
+    foot.innerHTML=`<div class="footrow"><button class="link" id="sk">I can't type this now</button><button class="btn" id="ck">Check</button></div>`;
+    const check=()=>{
+      if(!inp.value.trim()) return;
+      const ok=norm(inp.value)===norm(ex.ru);
+      inp.disabled=true; feedback(ex,ok,ok?'':'Answer: <b>'+esc(ex.ru)+'</b> ('+esc(ex.tr)+')');
+    };
+    $('#ck').onclick=check;
+    $('#sk').onclick=()=>{inp.disabled=true;feedback(ex,false,'Answer: <b>'+esc(ex.ru)+'</b> ('+esc(ex.tr)+')')};
+    inp.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault();check()} };
+  }
+
+  /* --- speaking --- */
+  function rSpeak(ex){
+    let tries=0;
+    stage.innerHTML=`<h2>${ex.note?esc(ex.note)+'. ':''}Say this out loud</h2><div class="bigw">${esc(ex.ru)}</div><div class="tr">${esc(ex.tr)}</div><div class="en">${esc(ex.en)}</div>${audioRow()}
+      <button class="mic" id="mic" aria-label="Speak">🎤</button><div class="status" id="st">Tap the mic, wait for it to turn red, then speak.</div>`;
+    bindAudio(stage,ex.ru); setTimeout(()=>say(ex.ru),250);
+    foot.innerHTML=`<div class="footrow"><button class="link" id="sk">Skip</button></div>`;
+    const mic=$('#mic'),st=$('#st');
+    $('#sk').onclick=()=>feedback(ex,false,'Say it like this: <b>'+esc(ex.ru)+'</b> ('+esc(ex.tr)+')');
+    mic.onclick=async()=>{
+      if(mic.classList.contains('rec')){ try{rec&&rec.abort()}catch(e){} return; }
+      mic.classList.add('rec'); st.textContent='Listening...';
+      try{
+        const alts=await listen(); mic.classList.remove('rec');
+        const j=judge(ex.ru,alts); tries++;
+        const pct=Math.round(j.score*100);
+        const marks=wordMarks(ex.ru,j.heard).map(m=>`<span class="${m.ok?'ok':'no'}">${esc(m.w)}</span>`).join('');
+        const meter=`<div class="meter"><i style="width:${pct}%;background:${j.verdict==='correct'?'var(--green)':j.verdict==='close'?'var(--gold)':'var(--red)'}"></i></div>`;
+        if(j.verdict==='correct'){
+          st.innerHTML=`<div class="words">${marks}</div>${meter}`;
+          feedback(ex,true,`I heard "<b>${esc(j.heard)}</b>" (${pct}% match).`);
+        }else if(tries>=3){
+          st.innerHTML=`<div class="words">${marks}</div>${meter}`;
+          feedback(ex,false,`I heard "<b>${esc(j.heard)}</b>". Target: <b>${esc(ex.ru)}</b> (${esc(ex.tr)}).`);
+        }else{
+          st.innerHTML=`<div class="words">${marks}</div>${meter}<div>${j.verdict==='close'?'🟡 Almost there.':'❌ Not yet.'} I heard "<b>${esc(j.heard)}</b>" (${pct}%). Listen again with the 🐢 and retry. (${3-tries} ${3-tries===1?'try':'tries'} left)</div>`;
+        }
+      }catch(e){
+        mic.classList.remove('rec');
+        if(e==='unsupported'){
+          st.innerHTML='Speech recognition is not available in this browser. Use Chrome, Edge or Safari.';
+          foot.innerHTML=`<div class="footrow"><button class="btn" id="go">Skip this one</button></div>`;
+          $('#go').onclick=()=>{done++;prog();next()};
+        } else st.textContent=SR_ERR[e]||SR_ERR.error;
+      }
+    };
+  }
+
+  prog(); next();
+}
+
+/* ============================ SETTINGS ============================ */
+$('#btnSet').onclick=()=>{
+  loadVoices();
+  const o=document.createElement('div'); o.className='overlay';
+  o.innerHTML=`<div class="modal"><h2>Settings</h2>
+    <p><b>Russian voice</b><br><select id="vs">${ruVoices.length?ruVoices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===(pickVoice()||{}).voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option>No Russian voice found</option>'}</select></p>
+    <p><b>Slow speed</b>: <span id="sv">${S.slow}</span>x<br><input type="range" id="sr" min="0.3" max="0.8" step="0.05" value="${S.slow}" style="width:100%"></p>
+    <div class="row"><button class="btn sm" id="tn">🔊 Test normal</button><button class="btn blue sm" id="ts">🐢 Test slow</button></div>
+    <hr style="border:0;border-top:2px solid var(--line);margin:18px 0">
+    <div class="row" style="justify-content:space-between"><button class="btn red sm" id="rs">Reset progress</button><button class="btn ghost sm" id="cl">Close</button></div></div>`;
+  document.body.appendChild(o);
+  const close=()=>{stopAudio();o.remove()};
+  o.onclick=e=>{if(e.target===o)close()};
+  $('#cl',o).onclick=close;
+  $('#vs',o).onchange=e=>{S.voice=e.target.value;save()};
+  $('#sr',o).oninput=e=>{S.slow=parseFloat(e.target.value);$('#sv',o).textContent=S.slow;save()};
+  $('#tn',o).onclick=()=>say('Привет! Как дела?');
+  $('#ts',o).onclick=()=>say('Привет! Как дела?',true);
+  $('#rs',o).onclick=()=>{ if(confirm('Erase XP, streak and all progress?')){ S=Object.assign(S,{xp:0,streak:0,last:'',units:{},letters:{}}); save(); close(); go('home'); } };
+};
+
+go('home');
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
