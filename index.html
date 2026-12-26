@@ -110,6 +110,15 @@ input.ans:focus{outline:none;border-color:var(--blue)}
 select,input[type=range]{font:inherit}
 select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100%}
 .link{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px}
+.mic.wait{opacity:.6}
+.bars{display:flex;gap:8px;align-items:flex-end;height:110px;margin:8px 0 4px}
+.bars div{flex:1;text-align:center;font-size:12px;color:var(--mute)}
+.bars i{display:block;background:var(--green);border-radius:8px 8px 0 0;min-height:3px;margin-bottom:4px}
+.list{display:grid;gap:8px}
+.li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.li:last-child{border:0}
+.li small{color:var(--mute)}
+.sums.left{justify-content:flex-start}
 @media (max-width:520px){.bigw{font-size:42px}.unit{flex-wrap:wrap}}
 </style>
 </head>
@@ -119,6 +128,7 @@ select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100
   <div class="sp"></div>
   <div class="stat" id="stStreak">🔥 0</div>
   <div class="stat" id="stXp">⭐ 0 XP</div>
+  <button class="iconbtn" id="btnStats" aria-label="Progress">📊</button>
   <button class="iconbtn" id="btnSet" aria-label="Settings">⚙️</button>
 </header>
 <main id="app"></main>
@@ -190,7 +200,7 @@ const UNITS = [
 
 /* ============================ STATE ============================ */
 const KEY='russkiy-v1';
-let S=Object.assign({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5},JSON.parse(localStorage.getItem(KEY)||'{}'));
+let S=Object.assign({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal'},JSON.parse(localStorage.getItem(KEY)||'{}'));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function touchStreak(){
@@ -205,6 +215,22 @@ function liveStreak(){ // show 0 if a day was missed
 function paintStats(){
   document.getElementById('stStreak').textContent='🔥 '+liveStreak();
   document.getElementById('stXp').textContent='⭐ '+S.xp+' XP';
+}
+
+/* ============================ ACTIVITY LOG ============================ */
+function logEvent(e){
+  S.log.push(Object.assign({t:Date.now()},e));
+  if(S.log.length>3000) S.log.splice(0,S.log.length-3000);
+  save();
+}
+function wordStats(){
+  const m={};
+  for(const e of S.log){
+    if(!e.id||e.kind==='card'||e.kind==='session') continue;
+    const w=m[e.id]||(m[e.id]={id:e.id,n:0,ok:0,last:0});
+    w.n++; if(e.ok) w.ok++; w.last=e.t;
+  }
+  return m;
 }
 
 /* ============================ HELPERS ============================ */
@@ -242,17 +268,33 @@ function say(text,slow=false){
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec=null;
 function stopAudio(){ try{speechSynthesis.cancel()}catch(e){} try{rec&&rec.abort()}catch(e){} rec=null; }
-function listen(){
+// Resolves to a list of {text, conf}. onState('ready') fires when the mic is really open,
+// onState('interim', text) shows what is being heard live.
+function listen(onState){
   return new Promise((res,rej)=>{
     if(!SR) return rej('unsupported');
     try{speechSynthesis.cancel()}catch(e){}
     const r=new SR(); rec=r;
-    r.lang='ru-RU'; r.maxAlternatives=6; r.interimResults=false; r.continuous=false;
-    let got=false;
-    r.onresult=e=>{got=true; const alts=[]; for(const a of e.results[0]) alts.push(a.transcript); res(alts)};
-    r.onerror=e=>{ if(!got) rej(e.error||'error') };
-    r.onend=()=>{ if(!got) rej('no-speech') };
-    try{r.start()}catch(e){rej('error')}
+    r.lang='ru-RU'; r.maxAlternatives=5; r.interimResults=true; r.continuous=false;
+    let got=false, settled=false, ready=false, startTimer;
+    const fail=c=>{ if(settled) return; settled=true; clearTimeout(startTimer); rej(c); };
+    const mark=()=>{ if(!ready){ ready=true; onState&&onState('ready'); } };
+    r.onstart=()=>{ clearTimeout(startTimer); setTimeout(mark,600); };
+    r.onaudiostart=()=>{ clearTimeout(startTimer); mark(); };
+    r.onresult=e=>{
+      const R=e.results[e.results.length-1];
+      if(!R.isFinal){ onState&&onState('interim',R[0].transcript); return; }
+      got=true; const alts=[];
+      for(let i=0;i<R.length;i++) alts.push({text:R[i].transcript,conf:R[i].confidence||0});
+      if(!settled){ settled=true; clearTimeout(startTimer); res(alts); }
+    };
+    r.onerror=e=>{ if(!got) fail(e.error||'error') };
+    r.onend=()=>{ if(!got) fail('no-speech') };
+    // short pause after cancelling the voice so the mic does not hear the speaker
+    setTimeout(()=>{
+      try{ r.start(); startTimer=setTimeout(()=>{ try{r.abort()}catch(e){} fail('start-timeout') },5000); }
+      catch(e){ fail('error') }
+    },350);
   });
 }
 const DIGITS={'0':'ноль','1':'один','2':'два','3':'три','4':'четыре','5':'пять','6':'шесть','7':'семь','8':'восемь','9':'девять','10':'десять'};
@@ -269,17 +311,31 @@ function lev(a,b){
   return p[n];
 }
 const sim=(a,b)=>{const L=Math.max(a.length,b.length); return L?1-lev(a,b)/L:1};
+const STRICT={easy:{ok:0.75,exact:2},normal:{ok:0.85,exact:4},strict:{ok:0.92,exact:5}};
+const cfg=()=>STRICT[S.strict]||STRICT.normal;
+// short words must match exactly, longer ones within the strictness threshold
+function wordOk(a,b){ return a.length<=cfg().exact ? a===b : sim(a,b)>=cfg().ok; }
 function judge(target,alts){
-  const t=norm(target); let best=-1,heard=alts[0]||'';
-  for(const a of alts){ const s=sim(t,norm(a)); if(s>best){best=s;heard=a} }
-  const ok = best>=0.85 || (t.length>=7 && best>=0.8);
-  return {score:Math.max(best,0),heard,verdict: ok?'correct': best>=0.6?'close':'wrong'};
+  const t=norm(target);
+  // The top guess always counts. Lower-ranked guesses count only when the engine is confident in them,
+  // so a wrong word cannot pass because its 5th-best guess happens to equal the target.
+  const usable=alts.filter((a,i)=>i===0||(a.conf>=0.6&&i<3));
+  let best=-1,heard=alts[0]?alts[0].text:'',conf=alts[0]?alts[0].conf:0;
+  for(const a of usable){ const sc=sim(t,norm(a.text)); if(sc>best){best=sc;heard=a.text;conf=a.conf} }
+  const short=t.replace(/ /g,'').length<=cfg().exact;
+  let verdict=(short?best===1:best>=cfg().ok)?'correct':best>=0.6?'close':'wrong';
+  if(verdict==='correct'&&t.includes(' ')){
+    const hw=norm(heard).split(' ');
+    if(!t.split(' ').every(w=>hw.some(x=>wordOk(w,x)))) verdict='close';
+  }
+  if(verdict==='correct'&&conf>0&&conf<0.4) verdict='close'; // engine was guessing, ask for a repeat
+  return {score:Math.max(best,0),heard,conf,verdict};
 }
 function wordMarks(target,heard){
   const hw=norm(heard).split(' ');
   return norm(target).split(' ').map((w,i)=>{
     const shown=target.replace(/[?!.,]/g,'').split(/\s+/)[i]||w;
-    return {w:shown, ok:hw.some(x=>sim(w,x)>=0.75)};
+    return {w:shown, ok:hw.some(x=>wordOk(w,x))};
   });
 }
 const SR_ERR={
@@ -289,15 +345,17 @@ const SR_ERR={
   'audio-capture':'No microphone was found.',
   'network':'Speech recognition in Chrome needs an internet connection.',
   'aborted':'Stopped.',
+  'start-timeout':'The microphone did not start. Check the browser has mic permission, then try again.',
   'error':'Something went wrong with the microphone. Try again.'
 };
 
 /* ============================ ROUTER / VIEWS ============================ */
 function go(view,arg){
   stopAudio(); document.onkeydown=null; window.scrollTo(0,0); paintStats();
-  ({home:viewHome,alpha:viewAlpha}[view])(arg);
+  ({home:viewHome,alpha:viewAlpha,stats:viewStats}[view])(arg);
 }
 $('#logo').onclick=()=>go('home');
+$('#btnStats').onclick=()=>go('stats');
 
 function stars(n){ return '<span class="stars">'+[0,1,2,3,4].map(i=>i<n?'★':'<span class="off">★</span>').join('')+'</span>'; }
 
@@ -374,7 +432,8 @@ function letterModal(l,tile){
     else if(a==='m'){
       const st=$('#ms',o); b.classList.add('rec'); st.textContent='Listening...';
       try{
-        const j=judge(l.word,await listen());
+        const j=judge(l.word,await listen(s=>{ if(s==='ready') st.innerHTML='<b>Speak now</b>'; }));
+        logEvent({kind:'speak',id:l.word,ok:j.verdict==='correct',score:Math.round(j.score*100),heard:j.heard});
         st.innerHTML = j.verdict==='correct' ? `✅ Correct! I heard <b>${esc(j.heard)}</b>.`
           : `${j.verdict==='close'?'🟡 Almost':'❌ Not yet'}. I heard <b>${esc(j.heard)}</b>. Try again.`;
         if(j.verdict==='correct'){S.letters[l.ch]=2;save()}
@@ -420,13 +479,70 @@ function startLesson(u){
   const enOpts=w=>{ const others=pick(W.filter(x=>x!==w).concat(pool.filter(x=>!W.includes(x))).filter(x=>x.en!==w.en),3); return shuffle([{label:w.en,ok:true},...others.map(x=>({label:x.en}))]); };
   const mid=[];
   W.forEach((w,i)=>{
-    if(i%2===0) mid.push({type:'choice',q:'What does this mean?',audio:w.ru,autoplay:true,big:w.ru,sub:w.tr,options:enOpts(w),answer:w.en});
-    else mid.push({type:'choice',q:'How do you say "'+esc(w.en)+'"?',audio:w.ru,big:'',options:ruOpts(w),answer:w.ru,speakOnPick:w.ru});
+    if(i%2===0) mid.push({type:'choice',id:w.ru,q:'What does this mean?',audio:w.ru,autoplay:true,big:w.ru,sub:w.tr,options:enOpts(w),answer:w.en});
+    else mid.push({type:'choice',id:w.ru,q:'How do you say "'+esc(w.en)+'"?',audio:w.ru,big:'',options:ruOpts(w),answer:w.ru,speakOnPick:w.ru});
   });
   shuffle(mid).forEach(e=>ex.push(e));
   pick(W,Math.min(4,W.length)).forEach(w=>ex.push({type:'type',ru:w.ru,en:w.en,tr:w.tr}));
   pick(W,Math.min(5,W.length)).forEach(w=>ex.push(speakEx(w)));
   runSession({title:u.name,exercises:ex,onDone:r=>{ if(r.finished){ S.units[u.id]=(S.units[u.id]||0)+1; save(); } go('home'); }});
+}
+
+/* ============================ PROGRESS ============================ */
+function practiceWeak(){
+  const st=wordStats();
+  const weak=allWords().map(w=>({w,s:st[w.ru]})).filter(x=>x.s&&x.s.ok<x.s.n)
+    .sort((a,b)=>a.s.ok/a.s.n-b.s.ok/b.s.n).slice(0,8).map(x=>x.w);
+  if(!weak.length){ alert('No weak words yet. Do a few lessons first.'); return; }
+  const ex=[]; weak.forEach(w=>ex.push({type:'card',ru:w.ru,tr:w.tr,en:w.en}));
+  shuffle(weak.slice()).forEach(w=>ex.push({type:'type',ru:w.ru,en:w.en,tr:w.tr}));
+  shuffle(weak.slice()).forEach(w=>ex.push(speakEx(w)));
+  runSession({title:'Weak words',exercises:ex,onDone:()=>go('stats')});
+}
+function viewStats(){
+  const L=S.log, ans=L.filter(e=>e.kind!=='card'&&e.kind!=='session'), okc=ans.filter(e=>e.ok).length;
+  const sp=L.filter(e=>e.kind==='speak'&&!e.skipped), spOk=sp.filter(e=>e.ok).length;
+  const sessions=L.filter(e=>e.kind==='session').length;
+  const st=wordStats(), byRu=Object.fromEntries(allWords().map(w=>[w.ru,w]));
+  const weak=Object.values(st).filter(x=>byRu[x.id]&&x.ok<x.n).sort((a,b)=>a.ok/a.n-b.ok/b.n||b.n-a.n).slice(0,8);
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d});
+  const perDay={}; days.forEach(d=>perDay[today(d)]=0);
+  ans.forEach(e=>{const k=today(new Date(e.t)); if(k in perDay) perDay[k]++});
+  const mx=Math.max(1,...Object.values(perDay));
+  const fmt=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const label={choice:'Quiz',type:'Typing',speak:'Speaking',session:'Session finished'};
+  const recent=L.filter(e=>e.kind!=='card').slice(-15).reverse();
+  app.innerHTML=`
+  <div class="tabs"><button class="btn ghost sm" id="back">← Back</button></div>
+  <h1>Your progress</h1>
+  <p class="sub">Every answer and speaking attempt is saved on this device.</p>
+  <div class="sums left"><div><b>${ans.length}</b>Answers</div><div><b>${ans.length?Math.round(okc/ans.length*100):0}%</b>Accuracy</div>
+    <div><b>${sp.length?Math.round(spOk/sp.length*100):0}%</b>Speaking pass rate</div><div><b>${sessions}</b>Sessions</div></div>
+  <div class="card" style="margin-bottom:14px"><b>Answers, last 7 days</b>
+    <div class="bars">${days.map(d=>{const n=perDay[today(d)];return `<div><i style="height:${Math.round(n/mx*80)}px"></i>${n}<br>${d.toLocaleDateString([],{weekday:'short'})}</div>`}).join('')}</div></div>
+  <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>Weakest words</b><button class="btn sm" id="pw">Practice them</button></div>
+    <div class="list">${weak.length?weak.map(x=>`<div class="li"><span><b style="font-size:20px">${esc(x.id)}</b> <small>${esc(byRu[x.id].en)}</small></span><span><small>${x.ok}/${x.n} right</small> <button class="btn ghost sm" data-say="${esc(x.id)}">🔊</button></span></div>`).join(''):'<small>Nothing yet. Do a lesson and your weak spots show up here.</small>'}</div></div>
+  <div class="card" style="margin-bottom:14px"><b>Recent activity</b>
+    <div class="list">${recent.length?recent.map(e=>`<div class="li"><span>${e.ok?'✅':'❌'} ${label[e.kind]||e.kind}: <b>${esc(e.id)}</b>${e.heard!==undefined?` <small>heard "${esc(e.heard)}" (${e.score}%)</small>`:''}${e.skipped?' <small>skipped</small>':''}</span><small>${fmt(e.t)}</small></div>`).join(''):'<small>No activity yet.</small>'}</div></div>
+  <div class="card"><b>Backup</b><p class="sub" style="margin:4px 0 10px">Progress lives in this browser only. Export a file to move it to another device, then import it there.</p>
+    <div class="row"><button class="btn blue sm" id="ex">Export backup</button><button class="btn ghost sm" id="im">Import backup</button><input type="file" id="fi" accept="application/json" style="display:none"></div></div>`;
+  $('#back').onclick=()=>go('home'); $('#pw').onclick=practiceWeak;
+  app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(b.dataset.say));
+  $('#ex').onclick=()=>{
+    const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='russkiy-backup-'+today()+'.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  };
+  $('#im').onclick=()=>$('#fi').click();
+  $('#fi').onchange=async e=>{
+    try{
+      const d=JSON.parse(await e.target.files[0].text());
+      if(!d||typeof d.xp!=='number'||!Array.isArray(d.log)) throw new Error('bad');
+      if(!confirm('Replace the progress on this device with this backup?')) return;
+      S=Object.assign({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal'},d);
+      save(); go('stats');
+    }catch(err){ alert('That file is not a valid backup.'); }
+  };
 }
 
 /* ============================ SESSION ENGINE ============================ */
@@ -448,6 +564,7 @@ function runSession({title,exercises,onDone}){
 
   function feedback(ex,ok,msg){
     document.onkeydown=null;
+    if(ex.type!=='speak') logEvent({kind:ex.type,id:ex.id||ex.ru||(ex.mark?'letter:'+ex.mark:'?'),ok,session:title});
     if(ok){ done++; xp+=ex.retry?5:10; if(ex.mark){S.letters[ex.mark]=2} }
     else { wrong++; if(!ex.retry) queue.push({...ex,retry:true}); else done++; }
     prog();
@@ -467,7 +584,7 @@ function runSession({title,exercises,onDone}){
 
   function finish(){
     stopAudio(); document.onkeydown=null;
-    touchStreak(); S.xp+=xp; save(); paintStats();
+    touchStreak(); S.xp+=xp; logEvent({kind:'session',id:title,ok:true,xp,acc:Math.round(done/((done+wrong)||1)*100)}); paintStats();
     const acc=Math.round(done/(done+wrong)*100)||100;
     $('#pf').style.width='100%';
     app.innerHTML=`<div class="done"><div class="trophy">🏆</div><h1>Session complete</h1>
@@ -481,7 +598,7 @@ function runSession({title,exercises,onDone}){
     stage.innerHTML=`<h2>${ex.note?esc(ex.note):'New word'}</h2><div class="bigw">${esc(ex.ru)}</div><div class="tr">${esc(ex.tr)}</div><div class="en">${esc(ex.en)}</div>${audioRow()}`;
     bindAudio(stage,ex.ru); setTimeout(()=>say(ex.ru),200);
     foot.innerHTML=`<div class="footrow"><button class="btn" id="go">Continue</button></div>`;
-    $('#go').onclick=next; document.onkeydown=e=>{if(e.key==='Enter')next()};
+    const adv=()=>{logEvent({kind:'card',id:ex.ru});next()}; $('#go').onclick=adv; document.onkeydown=e=>{if(e.key==='Enter')adv()};
   }
 
   /* --- multiple choice --- */
@@ -533,14 +650,23 @@ function runSession({title,exercises,onDone}){
     bindAudio(stage,ex.ru); setTimeout(()=>say(ex.ru),250);
     foot.innerHTML=`<div class="footrow"><button class="link" id="sk">Skip</button></div>`;
     const mic=$('#mic'),st=$('#st');
-    $('#sk').onclick=()=>feedback(ex,false,'Say it like this: <b>'+esc(ex.ru)+'</b> ('+esc(ex.tr)+')');
+    $('#sk').onclick=()=>{
+      try{rec&&rec.abort()}catch(e){}
+      logEvent({kind:'speak',id:ex.ru,ok:false,skipped:true});
+      feedback(ex,false,'Say it like this: <b>'+esc(ex.ru)+'</b> ('+esc(ex.tr)+')');
+    };
     mic.onclick=async()=>{
-      if(mic.classList.contains('rec')){ try{rec&&rec.abort()}catch(e){} return; }
-      mic.classList.add('rec'); st.textContent='Listening...';
+      if(mic.classList.contains('rec')||mic.classList.contains('wait')){ try{rec&&rec.abort()}catch(e){} return; }
+      mic.classList.add('wait'); st.textContent='Starting the microphone...';
       try{
-        const alts=await listen(); mic.classList.remove('rec');
+        const alts=await listen((s,txt)=>{
+          if(s==='ready'){ mic.classList.remove('wait'); mic.classList.add('rec'); st.innerHTML='<b>Speak now</b>'; }
+          else if(s==='interim') st.innerHTML='<b>Speak now</b><br>Hearing: <i>'+esc(txt)+'</i>';
+        });
+        mic.classList.remove('rec','wait');
         const j=judge(ex.ru,alts); tries++;
         const pct=Math.round(j.score*100);
+        logEvent({kind:'speak',id:ex.ru,ok:j.verdict==='correct',score:pct,heard:j.heard});
         const marks=wordMarks(ex.ru,j.heard).map(m=>`<span class="${m.ok?'ok':'no'}">${esc(m.w)}</span>`).join('');
         const meter=`<div class="meter"><i style="width:${pct}%;background:${j.verdict==='correct'?'var(--green)':j.verdict==='close'?'var(--gold)':'var(--red)'}"></i></div>`;
         if(j.verdict==='correct'){
@@ -553,7 +679,7 @@ function runSession({title,exercises,onDone}){
           st.innerHTML=`<div class="words">${marks}</div>${meter}<div>${j.verdict==='close'?'🟡 Almost there.':'❌ Not yet.'} I heard "<b>${esc(j.heard)}</b>" (${pct}%). Listen again with the 🐢 and retry. (${3-tries} ${3-tries===1?'try':'tries'} left)</div>`;
         }
       }catch(e){
-        mic.classList.remove('rec');
+        mic.classList.remove('rec','wait');
         if(e==='unsupported'){
           st.innerHTML='Speech recognition is not available in this browser. Use Chrome, Edge or Safari.';
           foot.innerHTML=`<div class="footrow"><button class="btn" id="go">Skip this one</button></div>`;
@@ -572,6 +698,7 @@ $('#btnSet').onclick=()=>{
   const o=document.createElement('div'); o.className='overlay';
   o.innerHTML=`<div class="modal"><h2>Settings</h2>
     <p><b>Russian voice</b><br><select id="vs">${ruVoices.length?ruVoices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===(pickVoice()||{}).voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option>No Russian voice found</option>'}</select></p>
+    <p><b>Speaking strictness</b><br><select id="stc"><option value="easy" ${S.strict==='easy'?'selected':''}>Easy (forgiving)</option><option value="normal" ${S.strict==='normal'?'selected':''}>Normal</option><option value="strict" ${S.strict==='strict'?'selected':''}>Strict</option></select></p>
     <p><b>Slow speed</b>: <span id="sv">${S.slow}</span>x<br><input type="range" id="sr" min="0.3" max="0.8" step="0.05" value="${S.slow}" style="width:100%"></p>
     <div class="row"><button class="btn sm" id="tn">🔊 Test normal</button><button class="btn blue sm" id="ts">🐢 Test slow</button></div>
     <hr style="border:0;border-top:2px solid var(--line);margin:18px 0">
@@ -582,9 +709,10 @@ $('#btnSet').onclick=()=>{
   $('#cl',o).onclick=close;
   $('#vs',o).onchange=e=>{S.voice=e.target.value;save()};
   $('#sr',o).oninput=e=>{S.slow=parseFloat(e.target.value);$('#sv',o).textContent=S.slow;save()};
+  $('#stc',o).onchange=e=>{S.strict=e.target.value;save()};
   $('#tn',o).onclick=()=>say('Привет! Как дела?');
   $('#ts',o).onclick=()=>say('Привет! Как дела?',true);
-  $('#rs',o).onclick=()=>{ if(confirm('Erase XP, streak and all progress?')){ S=Object.assign(S,{xp:0,streak:0,last:'',units:{},letters:{}}); save(); close(); go('home'); } };
+  $('#rs',o).onclick=()=>{ if(confirm('Erase XP, streak and all progress?')){ S=Object.assign(S,{xp:0,streak:0,last:'',units:{},letters:{},log:[]}); save(); close(); go('home'); } };
 };
 
 go('home');
