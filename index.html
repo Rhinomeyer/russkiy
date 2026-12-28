@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f8a5f">
 <title>Russkiy: Learn Russian</title>
 <link rel="manifest" href="manifest.json">
 <style>
@@ -61,7 +62,7 @@ h2{font-size:22px;margin:0 0 12px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 14px}
 .kv b{color:var(--mute);font-weight:600}
 /* session */
-.session{display:flex;flex-direction:column;min-height:calc(100vh - 120px)}
+.session{display:flex;flex-direction:column;min-height:calc(100vh - 120px);min-height:calc(100dvh - 120px)}
 .sbar{display:flex;align-items:center;gap:14px;margin-bottom:22px}
 .sbar .x{background:none;border:0;font-size:22px;color:var(--mute)}
 .prog{flex:1;height:16px;border-radius:99px;background:#e6e1d4;overflow:hidden}
@@ -79,9 +80,10 @@ h2{font-size:22px;margin:0 0 12px}
 .opt.bad{background:var(--redbg);border-color:var(--red)}
 .opt.letter{font-size:36px;padding:12px}
 .opt[disabled]{pointer-events:none}
-.foot{margin-top:24px;border-top:2px solid var(--line);padding-top:16px;min-height:90px;border-radius:0}
-.foot.good{background:var(--greenbg);border-color:#a9d9bf;margin:24px -16px -60px;padding:16px;border-radius:18px 18px 0 0}
-.foot.bad{background:var(--redbg);border-color:#f0b4b4;margin:24px -16px -60px;padding:16px;border-radius:18px 18px 0 0}
+.foot{position:sticky;bottom:0;z-index:4;margin:24px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line)}
+.foot:empty{display:none}
+.foot.good{background:var(--greenbg);border-top-color:#a9d9bf}
+.foot.bad{background:var(--redbg);border-top-color:#f0b4b4}
 .fb{display:flex;align-items:center;gap:16px;justify-content:space-between;text-align:left}
 .foot.good .fb b{color:var(--greenb);font-size:20px}
 .foot.bad .fb b{color:var(--redd);font-size:20px}
@@ -91,6 +93,8 @@ input.ans:focus{outline:none;border-color:var(--blue)}
 .kb{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:16px auto 0;max-width:560px}
 .kb button{min-width:38px;padding:8px 6px;border:2px solid var(--line);border-bottom-width:4px;border-radius:10px;background:var(--card);font-size:18px;font-weight:700}
 .kb button.wide{min-width:110px}
+.adv{margin-top:14px}
+.adv summary{cursor:pointer;color:var(--mute);font-size:14px;padding:8px 0}
 .mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:40px;box-shadow:0 6px 0 var(--blued);margin:18px auto 6px;display:grid;place-items:center}
 .mic:active{transform:translateY(4px);box-shadow:0 2px 0 var(--blued)}
 .mic.rec{background:var(--red);box-shadow:0 6px 0 var(--redd);animation:pulse 1s infinite}
@@ -122,7 +126,44 @@ select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100
 .li:last-child{border:0}
 .li small{color:var(--mute)}
 .sums.left{justify-content:flex-start}
-@media (max-width:520px){.bigw{font-size:42px}.unit{flex-wrap:wrap}}
+html{-webkit-text-size-adjust:100%}
+button,.tile,.opt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+select,input{font-size:16px}
+.kb.grid11{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;max-width:560px}
+.kb.grid11 button{min-width:0;padding:10px 0;font-size:18px}
+.kb.grid11 .w7{grid-column:span 7}.kb.grid11 .w4{grid-column:span 4}
+@media (hover:none){.opt:hover{background:var(--card)}.tile:hover{border-color:var(--line)}}
+@media (max-width:560px){
+  header.top{gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+  .logo{font-size:17px}
+  .stat{padding:5px 9px;font-size:14px;white-space:nowrap}
+  .xpl{display:none}
+  .iconbtn{padding:5px 8px;font-size:15px}
+  main{padding:16px 12px 40px}
+  h1{font-size:24px}
+  .unit{flex-wrap:wrap;gap:12px}
+  .unit .meta{flex:1 1 calc(100% - 76px)}
+  .unit>.row{flex:1 1 100%}
+  .unit>.row .btn{flex:1}
+  .grid{grid-template-columns:repeat(4,1fr);gap:8px}
+  .tile .L{font-size:26px}
+  .opts{grid-template-columns:1fr;gap:10px;margin-top:16px}
+  .opts.letters{grid-template-columns:1fr 1fr}
+  .opt{padding:15px 14px;font-size:19px;min-height:56px}
+  .bigw{font-size:42px}
+  .sbar{margin-bottom:14px}
+  .sums{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sums div{padding:10px 14px}
+  .overlay{place-items:end center;padding:0}
+  .modal{border-radius:22px 22px 0 0;max-height:88vh;max-height:88dvh;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+  .foot{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+  .fb{gap:10px}
+  .btn{padding:13px 20px}
+  .btn.sm{padding:10px 14px}
+  .link{padding:12px 6px}
+  input.ans{font-size:24px}
+  .mic{width:88px;height:88px}
+}
 </style>
 </head>
 <body>
@@ -131,6 +172,7 @@ select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100
   <div class="sp"></div>
   <div class="stat" id="stStreak">🔥 0</div>
   <div class="stat" id="stXp">⭐ 0 XP</div>
+  <button class="iconbtn" id="btnSync" aria-label="Sync" style="display:none">☁️</button>
   <button class="iconbtn" id="btnStats" aria-label="Progress">📊</button>
   <button class="iconbtn" id="btnSet" aria-label="Settings">⚙️</button>
 </header>
@@ -233,7 +275,7 @@ function liveStreak(){ // show 0 if a day was missed
 }
 function paintStats(){
   document.getElementById('stStreak').textContent='🔥 '+liveStreak();
-  document.getElementById('stXp').textContent='⭐ '+S.xp+' XP';
+  document.getElementById('stXp').innerHTML='⭐ '+S.xp+'<span class="xpl"> XP</span>';
 }
 
 /* ============================ ACTIVITY LOG ============================ */
@@ -261,9 +303,15 @@ function wordStats(){
 /* ============================ SYNC (private GitHub gist) ============================ */
 const SYNC_KEY='russkiy-sync', GFILE='russkiy-sync.json';
 let SYNC=JSON.parse(localStorage.getItem(SYNC_KEY)||'{}');   // token stays out of S, exports and the gist
-const saveSync=()=>localStorage.setItem(SYNC_KEY,JSON.stringify(SYNC));
-let inSession=false, currentView='home', syncing=false, syncTimer=null;
-function scheduleSync(){ if(!SYNC.token) return; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,10000); }
+const saveSync=()=>{ localStorage.setItem(SYNC_KEY,JSON.stringify(SYNC)); paintSync(); };
+let inSession=false, currentView='home', syncing=false, syncTimer=null, pendingSync=false, resync=false, retryTimer=null;
+function scheduleSync(){ if(!SYNC.token) return; pendingSync=true; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,4000); }
+function paintSync(){
+  const b=document.getElementById('btnSync'); if(!b) return;
+  b.style.display=SYNC.token?'':'none';
+  b.textContent=syncing?'⏳':(SYNC.err?'⚠️':'☁️');
+  b.title=SYNC.err||(SYNC.last?'Last synced '+ago(SYNC.last):'Not synced yet');
+}
 function cleanEvent(e){
   if(!e||typeof e.t!=='number'||typeof e.kind!=='string') return null;
   const o={t:e.t,kind:e.kind.slice(0,20),id:String(e.id==null?'':e.id).slice(0,80),ok:!!e.ok};
@@ -330,8 +378,9 @@ function applyMerged(m){
   recompute(); save(); paintStats();
 }
 async function syncNow(){
-  if(!SYNC.token||syncing) return;
-  syncing=true; clearTimeout(syncTimer);
+  if(!SYNC.token) return;
+  if(syncing){ resync=true; return; }   // something changed mid-sync: go again afterwards
+  syncing=true; resync=false; pendingSync=false; clearTimeout(syncTimer); clearTimeout(retryTimer); paintSync();
   try{
     if(!SYNC.gistId){ const g=await findGist(); if(g){ SYNC.gistId=g.id; saveSync(); } }
     const remote=SYNC.gistId?await readRemote():null;
@@ -348,9 +397,14 @@ async function syncNow(){
     SYNC.last=Date.now(); SYNC.err=''; saveSync();
     if(changed&&!inSession&&!document.querySelector('.overlay')&&(currentView==='home'||currentView==='stats')) go(currentView);
   }catch(e){
-    SYNC.err=e.message==='auth'?'GitHub rejected the token. Disconnect and connect again with a new one.':'Could not reach GitHub. It will try again later.';
+    const auth=e.message==='auth';
+    SYNC.err=auth?'GitHub rejected the token. Disconnect and connect again with a new one.':'Could not reach GitHub. It will try again shortly.';
     saveSync();
-  }finally{ syncing=false; }
+    if(!auth){ pendingSync=true; retryTimer=setTimeout(syncNow,60000); }
+  }finally{
+    syncing=false; paintSync();
+    if(resync){ resync=false; scheduleSync(); }
+  }
 }
 const ago=t=>{const m=Math.round((Date.now()-t)/60000); return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 const syncStatusText=()=>SYNC.err||(SYNC.last?'Last synced '+ago(SYNC.last):'Not synced yet');
@@ -384,6 +438,7 @@ const $=(s,r=document)=>r.querySelector(s);
 const app=$('#app');
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=(a,n)=>shuffle(a.slice()).slice(0,n);
+const TOUCH=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const allWords=()=>UNITS.flatMap(u=>u.words);
 
@@ -502,6 +557,7 @@ function go(view,arg){
 }
 $('#logo').onclick=()=>go('home');
 $('#btnStats').onclick=()=>go('stats');
+$('#btnSync').onclick=()=>syncNow();
 
 function stars(n){ return '<span class="stars">'+[0,1,2,3,4].map(i=>i<n?'★':'<span class="off">★</span>').join('')+'</span>'; }
 
@@ -555,7 +611,7 @@ function viewAlpha(){
   });
 }
 function letterModal(l,tile){
-  S.letters[l.ch]=Math.max(S.letters[l.ch]||0,1); save(); tile.classList.add('seen');
+  S.letters[l.ch]=Math.max(S.letters[l.ch]||0,1); save(); scheduleSync(); tile.classList.add('seen');
   const o=document.createElement('div'); o.className='overlay';
   o.innerHTML=`<div class="modal">
     <div class="letters">${l.ch}${l.ch.toLowerCase()}</div>
@@ -704,7 +760,7 @@ function runSession({title,exercises,onDone,unitId}){
   app.innerHTML=`<div class="session"><div class="sbar"><button class="x" id="sx" aria-label="Quit">✕</button><div class="prog"><i id="pf"></i></div><span class="ttl">${esc(title)}</span></div>
     <div class="stage" id="stage"></div><div class="foot" id="foot"></div></div>`;
   const stage=$('#stage'),foot=$('#foot');
-  $('#sx').onclick=()=>{ if(confirm('Quit this session? Progress in it will be lost.')){quit=true;inSession=false;stopAudio();document.onkeydown=null;onDone({finished:false})} };
+  $('#sx').onclick=()=>{ if(confirm('Quit this session? Progress in it will be lost.')){quit=true;inSession=false;if(SYNC.token)syncNow();stopAudio();document.onkeydown=null;onDone({finished:false})} };
   const prog=()=>{$('#pf').style.width=Math.min(100,done/total*100)+'%'};
 
   function audioRow(text){
@@ -735,6 +791,7 @@ function runSession({title,exercises,onDone,unitId}){
   function finish(){
     stopAudio(); document.onkeydown=null;
     inSession=false; logEvent({kind:'session',id:title,ok:true,xp,unit:unitId,acc:Math.round(done/((done+wrong)||1)*100)}); recompute(); save(); paintStats();
+    if(SYNC.token) syncNow();   // push right away, the tab may be closed next
     const acc=Math.round(done/(done+wrong)*100)||100;
     $('#pf').style.width='100%';
     app.innerHTML=`<div class="done"><div class="trophy">🏆</div><h1>Session complete</h1>
@@ -756,7 +813,7 @@ function runSession({title,exercises,onDone,unitId}){
     const opts=shuffle(ex.options.slice());
     stage.innerHTML=`<h2>${ex.q}</h2>${ex.big?`<div class="bigw">${esc(ex.big)}</div>`:''}${ex.sub?`<div class="en">${esc(ex.sub)}</div>`:''}
       ${ex.audio?audioRow():''}
-      <div class="opts">${opts.map((o,i)=>`<button class="opt${ex.letterOpts?' letter':''}" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>`;
+      <div class="opts${ex.letterOpts?' letters':''}">${opts.map((o,i)=>`<button class="opt${ex.letterOpts?' letter':''}" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>`;
     if(ex.audio){ bindAudio(stage,ex.audio); if(ex.autoplay) setTimeout(()=>say(ex.audio),250); }
     const btns=[...stage.querySelectorAll('.opt')];
     const choose=i=>{
@@ -774,12 +831,13 @@ function runSession({title,exercises,onDone,unitId}){
   const KB='йцукенгшщзхъфывапролджэячсмитьбюё'.split('');
   function rType(ex){
     stage.innerHTML=`<h2>Type what you hear in Russian</h2><div class="en">${esc(ex.en)}</div>${audioRow()}
-      <input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in Russian">
-      <div class="kb">${KB.map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button class="wide" data-k=" ">space</button><button class="wide" data-k="⌫">⌫</button></div>`;
+      <input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in Russian"${TOUCH?' inputmode="none"':''}>
+      <div class="kb grid11">${KB.map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button class="w7" data-k=" ">space</button><button class="w4" data-k="⌫">⌫</button></div>${TOUCH?'<button class="link" id="sysk">Use my phone keyboard instead</button>':''}`;
     bindAudio(stage,ex.ru); setTimeout(()=>say(ex.ru),250);
-    const inp=$('#ans'); inp.focus();
+    const inp=$('#ans'); if(!TOUCH) inp.focus();
+    if(TOUCH) $('#sysk').onclick=()=>{ inp.inputMode='text'; inp.focus(); };
     stage.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
-      if(b.dataset.k==='⌫') inp.value=inp.value.slice(0,-1); else inp.value+=b.dataset.k; inp.focus();
+      if(b.dataset.k==='⌫') inp.value=inp.value.slice(0,-1); else inp.value+=b.dataset.k; if(!TOUCH) inp.focus();
     });
     foot.innerHTML=`<div class="footrow"><button class="link" id="sk">I can't type this now</button><button class="btn" id="ck">Check</button></div>`;
     const check=()=>{
@@ -853,7 +911,8 @@ $('#btnSet').onclick=()=>{
     <div class="row"><button class="btn sm" id="tn">🔊 Test normal</button><button class="btn blue sm" id="ts">🐢 Test slow</button></div>
     <div id="syncBox"></div>
     <hr style="border:0;border-top:2px solid var(--line);margin:18px 0">
-    <div class="row" style="justify-content:space-between"><button class="btn red sm" id="rs">Reset progress</button><button class="btn ghost sm" id="cl">Close</button></div></div>`;
+    <details class="adv"><summary>Advanced</summary><p class="mut">Erases XP, streak and the whole activity log${SYNC.token?' on every synced device':''}. This cannot be undone.</p><button class="btn red sm" id="rs">Reset progress...</button></details>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost sm" id="cl">Close</button></div></div>`;
   document.body.appendChild(o);
   const close=()=>{stopAudio();o.remove()};
   o.onclick=e=>{if(e.target===o)close()};
@@ -865,7 +924,8 @@ $('#btnSet').onclick=()=>{
   $('#tn',o).onclick=()=>say('Привет! Как дела?');
   $('#ts',o).onclick=()=>say('Привет! Как дела?',true);
   $('#rs',o).onclick=()=>{
-    if(!confirm('Erase XP, streak and all progress'+(SYNC.token?' on all synced devices':'')+'?')) return;
+    const ans=prompt('This erases all progress'+(SYNC.token?' on every synced device':'')+'. Type RESET to confirm.');
+    if((ans||'').trim().toUpperCase()!=='RESET') return;
     Object.assign(S,{xp:0,streak:0,last:'',units:{},letters:{},log:[],xpBase:0,unitsBase:{},resetAt:Date.now()});
     recompute(); save(); close(); go('home'); if(SYNC.token) syncNow();
   };
@@ -874,7 +934,14 @@ $('#btnSet').onclick=()=>{
 migrate(); recompute(); paintStats();
 go('home');
 if(SYNC.token) syncNow();
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&SYNC.token&&Date.now()-(SYNC.last||0)>60000) syncNow(); });
+document.addEventListener('visibilitychange',()=>{
+  if(!SYNC.token) return;
+  if(document.visibilityState==='hidden'){ if(pendingSync) syncNow(); }       // leaving the app: flush
+  else if(Date.now()-(SYNC.last||0)>60000) syncNow();                         // coming back: pull
+});
+window.addEventListener('pagehide',()=>{ if(SYNC.token&&pendingSync) syncNow(); });
+window.addEventListener('online',()=>{ if(SYNC.token) syncNow(); });
+paintSync();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
