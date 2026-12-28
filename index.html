@@ -111,6 +111,9 @@ select,input[type=range]{font:inherit}
 select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100%}
 .link{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px}
 .mic.wait{opacity:.6}
+.mut{color:var(--mute);font-size:13px}
+.steps{margin:8px 0 10px;padding-left:20px;font-size:14px}
+.steps li{margin-bottom:4px}
 .bars{display:flex;gap:8px;align-items:flex-end;height:110px;margin:8px 0 4px}
 .bars div{flex:1;text-align:center;font-size:12px;color:var(--mute)}
 .bars i{display:block;background:var(--green);border-radius:8px 8px 0 0;min-height:3px;margin-bottom:4px}
@@ -200,13 +203,29 @@ const UNITS = [
 
 /* ============================ STATE ============================ */
 const KEY='russkiy-v1';
-let S=Object.assign({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal'},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const DEFAULTS=()=>({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal',xpBase:0,unitsBase:{},resetAt:0,migrated:false});
+let S=Object.assign(DEFAULTS(),JSON.parse(localStorage.getItem(KEY)||'{}'));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-function touchStreak(){
-  const t=today(); if(S.last===t) return;
-  const y=new Date(); y.setDate(y.getDate()-1);
-  S.streak = (S.last===today(y)) ? S.streak+1 : 1; S.last=t; save();
+// XP, streak and unit levels are derived from the log, so two devices can merge without double counting.
+function migrate(){
+  if(S.migrated) return;
+  const ses=S.log.filter(e=>e.kind==='session');
+  S.xpBase=Math.max(0,(S.xp||0)-ses.reduce((a,e)=>a+(e.xp||0),0));
+  S.unitsBase=Object.assign({},S.units);
+  S.migrated=true; save();
+}
+function recompute(){
+  const ses=S.log.filter(e=>e.kind==='session');
+  S.xp=(S.xpBase||0)+ses.reduce((a,e)=>a+(e.xp||0),0);
+  const cnt={}; ses.forEach(e=>{ if(e.unit) cnt[e.unit]=(cnt[e.unit]||0)+1; });
+  const u={}; UNITS.forEach(x=>u[x.id]=((S.unitsBase||{})[x.id]||0)+(cnt[x.id]||0)); S.units=u;
+  const days=[...new Set(ses.map(e=>today(new Date(e.t))))].sort();
+  if(days.length){
+    const set=new Set(days); const d=new Date(days[days.length-1]+'T12:00:00'); let run=0;
+    while(set.has(today(d))){ run++; d.setDate(d.getDate()-1); }
+    S.streak=run; S.last=days[days.length-1];
+  } else { S.streak=0; S.last=''; }
 }
 function liveStreak(){ // show 0 if a day was missed
   const y=new Date(); y.setDate(y.getDate()-1);
@@ -218,10 +237,16 @@ function paintStats(){
 }
 
 /* ============================ ACTIVITY LOG ============================ */
+function trimLog(log){
+  const non=log.filter(e=>e.kind!=='session');
+  if(non.length<=3000) return log;
+  const drop=new Set(non.slice(0,non.length-3000));
+  return log.filter(e=>!drop.has(e));
+}
 function logEvent(e){
   S.log.push(Object.assign({t:Date.now()},e));
-  if(S.log.length>3000) S.log.splice(0,S.log.length-3000);
-  save();
+  S.log=trimLog(S.log);
+  save(); scheduleSync();
 }
 function wordStats(){
   const m={};
@@ -231,6 +256,127 @@ function wordStats(){
     w.n++; if(e.ok) w.ok++; w.last=e.t;
   }
   return m;
+}
+
+/* ============================ SYNC (private GitHub gist) ============================ */
+const SYNC_KEY='russkiy-sync', GFILE='russkiy-sync.json';
+let SYNC=JSON.parse(localStorage.getItem(SYNC_KEY)||'{}');   // token stays out of S, exports and the gist
+const saveSync=()=>localStorage.setItem(SYNC_KEY,JSON.stringify(SYNC));
+let inSession=false, currentView='home', syncing=false, syncTimer=null;
+function scheduleSync(){ if(!SYNC.token) return; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,10000); }
+function cleanEvent(e){
+  if(!e||typeof e.t!=='number'||typeof e.kind!=='string') return null;
+  const o={t:e.t,kind:e.kind.slice(0,20),id:String(e.id==null?'':e.id).slice(0,80),ok:!!e.ok};
+  if(e.score!==undefined) o.score=Number(e.score)||0;
+  if(e.heard!==undefined) o.heard=String(e.heard).slice(0,120);
+  if(e.skipped) o.skipped=true;
+  if(e.session!==undefined) o.session=String(e.session).slice(0,60);
+  if(e.xp!==undefined) o.xp=Number(e.xp)||0;
+  if(e.acc!==undefined) o.acc=Number(e.acc)||0;
+  if(e.unit) o.unit=String(e.unit).slice(0,30);
+  return o;
+}
+function numMap(m,max){ const o={}; if(m&&typeof m==='object') for(const k of Object.keys(m)){ const v=Number(m[k]); if(v>0) o[k.slice(0,30)]=Math.min(v,max); } return o; }
+function normalize(p){
+  p=p&&typeof p==='object'?p:{};
+  return {resetAt:Number(p.resetAt)||0,xpBase:Number(p.xpBase)||0,unitsBase:numMap(p.unitsBase,999),letters:numMap(p.letters,2),
+          log:(Array.isArray(p.log)?p.log:[]).map(cleanEvent).filter(Boolean)};
+}
+const payload=()=>({resetAt:S.resetAt,xpBase:S.xpBase,unitsBase:S.unitsBase,letters:S.letters,log:S.log});
+// Union of events, max of monotonic counters. A reset on any device wins over older data everywhere.
+function mergeStates(a,b){
+  const reset=Math.max(a.resetAt,b.resetAt);
+  const side=[a,b].filter(x=>x.resetAt===reset);
+  const seen=new Set(), log=[];
+  for(const e of a.log.concat(b.log)){
+    if(e.t<reset) continue;
+    const k=e.t+'|'+e.kind+'|'+e.id; if(seen.has(k)) continue; seen.add(k); log.push(e);
+  }
+  log.sort((x,y)=>x.t-y.t);
+  const maxMap=key=>{ const o={}; side.forEach(x=>Object.keys(x[key]).forEach(k=>o[k]=Math.max(o[k]||0,x[key][k]))); return o; };
+  return {resetAt:reset,xpBase:Math.max(...side.map(x=>x.xpBase)),unitsBase:maxMap('unitsBase'),letters:maxMap('letters'),log:trimLog(log)};
+}
+const core=p=>JSON.stringify([p.resetAt,p.xpBase,Object.entries(p.unitsBase).sort(),Object.entries(p.letters).sort(),p.log.map(e=>e.t+'|'+e.kind+'|'+e.id)]);
+async function gh(path,opts){
+  opts=opts||{};
+  const headers={'Authorization':'Bearer '+SYNC.token,'Accept':'application/vnd.github+json'};
+  if(opts.body) headers['Content-Type']='application/json';
+  const r=await fetch('https://api.github.com'+path,Object.assign({},opts,{headers}));
+  if(r.status===401) throw new Error('auth');
+  if(!r.ok) throw new Error('http '+r.status);
+  return r.json();
+}
+async function findGist(){
+  for(let pg=1;pg<=5;pg++){
+    const list=await gh('/gists?per_page=100&page='+pg);
+    const g=list.find(x=>x.files&&x.files[GFILE]); if(g) return g;
+    if(list.length<100) break;
+  }
+  return null;
+}
+async function readRemote(){
+  try{
+    const g=await gh('/gists/'+SYNC.gistId); const f=g.files&&g.files[GFILE]; if(!f) return null;
+    let txt=f.content; if(f.truncated||txt==null) txt=await (await fetch(f.raw_url)).text();
+    return normalize(JSON.parse(txt));
+  }catch(e){
+    if(e.message==='http 404'){ SYNC.gistId=''; saveSync(); return null; }
+    if(e instanceof SyntaxError) return null;
+    throw e;
+  }
+}
+function applyMerged(m){
+  S.resetAt=m.resetAt; S.xpBase=m.xpBase; S.unitsBase=m.unitsBase; S.letters=m.letters; S.log=m.log;
+  recompute(); save(); paintStats();
+}
+async function syncNow(){
+  if(!SYNC.token||syncing) return;
+  syncing=true; clearTimeout(syncTimer);
+  try{
+    if(!SYNC.gistId){ const g=await findGist(); if(g){ SYNC.gistId=g.id; saveSync(); } }
+    const remote=SYNC.gistId?await readRemote():null;
+    // no awaits between reading local state and applying the merge, so nothing logged meanwhile is lost
+    const local=normalize(payload());
+    const merged=mergeStates(local,remote||normalize({}));
+    const changed=core(merged)!==core(local);
+    if(changed) applyMerged(merged);
+    if(!remote||core(merged)!==core(remote)){
+      const body={files:{[GFILE]:{content:JSON.stringify(Object.assign({v:1,updated:Date.now()},merged))}}};
+      if(SYNC.gistId) await gh('/gists/'+SYNC.gistId,{method:'PATCH',body:JSON.stringify(body)});
+      else { const c=await gh('/gists',{method:'POST',body:JSON.stringify(Object.assign({description:'Russkiy sync data',public:false},body))}); SYNC.gistId=c.id; }
+    }
+    SYNC.last=Date.now(); SYNC.err=''; saveSync();
+    if(changed&&!inSession&&!document.querySelector('.overlay')&&(currentView==='home'||currentView==='stats')) go(currentView);
+  }catch(e){
+    SYNC.err=e.message==='auth'?'GitHub rejected the token. Disconnect and connect again with a new one.':'Could not reach GitHub. It will try again later.';
+    saveSync();
+  }finally{ syncing=false; }
+}
+const ago=t=>{const m=Math.round((Date.now()-t)/60000); return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+const syncStatusText=()=>SYNC.err||(SYNC.last?'Last synced '+ago(SYNC.last):'Not synced yet');
+function renderSyncBox(o){
+  const box=$('#syncBox',o);
+  if(!SYNC.token){
+    box.innerHTML=`<hr style="border:0;border-top:2px solid var(--line);margin:18px 0">
+      <p style="margin:0"><b>Sync between devices</b><br><span class="mut">Uses a private gist in your own GitHub account. Do this once on each device.</span></p>
+      <ol class="steps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Russkiy%20sync" target="_blank" rel="noopener">Create a token</a>. Set Expiration to "No expiration", keep only <b>gist</b> ticked, and press Generate.</li><li>Copy it and paste it below.</li></ol>
+      <input id="tk" type="password" class="ans" style="font-size:14px;padding:10px;max-width:none" placeholder="Paste token" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="tc">Connect</button><span class="mut" id="tm"></span></div>`;
+    $('#tc',box).onclick=async()=>{
+      const t=$('#tk',box).value.trim(); if(!t) return;
+      $('#tc',box).disabled=true; $('#tm',box).textContent='Connecting...';
+      SYNC={token:t,gistId:'',last:0,err:''}; saveSync();
+      await syncNow();
+      if(SYNC.err){ const m=SYNC.err; SYNC={}; saveSync(); $('#tm',box).textContent=m; $('#tc',box).disabled=false; }
+      else renderSyncBox(o);
+    };
+  } else {
+    box.innerHTML=`<hr style="border:0;border-top:2px solid var(--line);margin:18px 0">
+      <p style="margin:0 0 8px"><b>Sync</b>: connected ☁️<br><span class="mut" id="ss">${esc(syncStatusText())}</span></p>
+      <div class="row"><button class="btn blue sm" id="sn">Sync now</button><button class="btn ghost sm" id="sd">Disconnect this device</button></div>`;
+    $('#sn',box).onclick=async()=>{ $('#ss',box).textContent='Syncing...'; await syncNow(); $('#ss',box).textContent=syncStatusText(); };
+    $('#sd',box).onclick=()=>{ SYNC={}; saveSync(); renderSyncBox(o); };
+  }
 }
 
 /* ============================ HELPERS ============================ */
@@ -351,7 +497,7 @@ const SR_ERR={
 
 /* ============================ ROUTER / VIEWS ============================ */
 function go(view,arg){
-  stopAudio(); document.onkeydown=null; window.scrollTo(0,0); paintStats();
+  currentView=view; stopAudio(); document.onkeydown=null; window.scrollTo(0,0); paintStats();
   ({home:viewHome,alpha:viewAlpha,stats:viewStats}[view])(arg);
 }
 $('#logo').onclick=()=>go('home');
@@ -485,7 +631,7 @@ function startLesson(u){
   shuffle(mid).forEach(e=>ex.push(e));
   pick(W,Math.min(4,W.length)).forEach(w=>ex.push({type:'type',ru:w.ru,en:w.en,tr:w.tr}));
   pick(W,Math.min(5,W.length)).forEach(w=>ex.push(speakEx(w)));
-  runSession({title:u.name,exercises:ex,onDone:r=>{ if(r.finished){ S.units[u.id]=(S.units[u.id]||0)+1; save(); } go('home'); }});
+  runSession({title:u.name,unitId:u.id,exercises:ex,onDone:()=>go('home')});
 }
 
 /* ============================ PROGRESS ============================ */
@@ -524,9 +670,14 @@ function viewStats(){
     <div class="list">${weak.length?weak.map(x=>`<div class="li"><span><b style="font-size:20px">${esc(x.id)}</b> <small>${esc(byRu[x.id].en)}</small></span><span><small>${x.ok}/${x.n} right</small> <button class="btn ghost sm" data-say="${esc(x.id)}">🔊</button></span></div>`).join(''):'<small>Nothing yet. Do a lesson and your weak spots show up here.</small>'}</div></div>
   <div class="card" style="margin-bottom:14px"><b>Recent activity</b>
     <div class="list">${recent.length?recent.map(e=>`<div class="li"><span>${e.ok?'✅':'❌'} ${label[e.kind]||e.kind}: <b>${esc(e.id)}</b>${e.heard!==undefined?` <small>heard "${esc(e.heard)}" (${e.score}%)</small>`:''}${e.skipped?' <small>skipped</small>':''}</span><small>${fmt(e.t)}</small></div>`).join(''):'<small>No activity yet.</small>'}</div></div>
+  <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><b>Sync</b><br><span class="mut" id="syncTxt">${SYNC.token?esc(syncStatusText()):'Not set up on this device.'}</span></div><button class="btn sm ${SYNC.token?'blue':''}" id="syncBtn">${SYNC.token?'Sync now':'Set up'}</button></div></div>
   <div class="card"><b>Backup</b><p class="sub" style="margin:4px 0 10px">Progress lives in this browser only. Export a file to move it to another device, then import it there.</p>
     <div class="row"><button class="btn blue sm" id="ex">Export backup</button><button class="btn ghost sm" id="im">Import backup</button><input type="file" id="fi" accept="application/json" style="display:none"></div></div>`;
   $('#back').onclick=()=>go('home'); $('#pw').onclick=practiceWeak;
+  $('#syncBtn').onclick=async()=>{
+    if(!SYNC.token){ $('#btnSet').click(); return; }
+    $('#syncBtn').disabled=true; $('#syncTxt').textContent='Syncing...'; await syncNow(); go('stats');
+  };
   app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(b.dataset.say));
   $('#ex').onclick=()=>{
     const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
@@ -539,22 +690,21 @@ function viewStats(){
       const d=JSON.parse(await e.target.files[0].text());
       if(!d||typeof d.xp!=='number'||!Array.isArray(d.log)) throw new Error('bad');
       if(!confirm('Replace the progress on this device with this backup?')) return;
-      S=Object.assign({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal'},d);
-      save(); go('stats');
+      S=Object.assign(DEFAULTS(),d); migrate(); recompute(); save(); scheduleSync(); go('stats');
     }catch(err){ alert('That file is not a valid backup.'); }
   };
 }
 
 /* ============================ SESSION ENGINE ============================ */
-function runSession({title,exercises,onDone}){
-  stopAudio();
+function runSession({title,exercises,onDone,unitId}){
+  stopAudio(); inSession=true;
   const queue=exercises.slice();
   const total=exercises.filter(e=>e.type!=='card').length||1;
   let done=0,wrong=0,xp=0,quit=false;
   app.innerHTML=`<div class="session"><div class="sbar"><button class="x" id="sx" aria-label="Quit">✕</button><div class="prog"><i id="pf"></i></div><span class="ttl">${esc(title)}</span></div>
     <div class="stage" id="stage"></div><div class="foot" id="foot"></div></div>`;
   const stage=$('#stage'),foot=$('#foot');
-  $('#sx').onclick=()=>{ if(confirm('Quit this session? Progress in it will be lost.')){quit=true;stopAudio();document.onkeydown=null;onDone({finished:false})} };
+  $('#sx').onclick=()=>{ if(confirm('Quit this session? Progress in it will be lost.')){quit=true;inSession=false;stopAudio();document.onkeydown=null;onDone({finished:false})} };
   const prog=()=>{$('#pf').style.width=Math.min(100,done/total*100)+'%'};
 
   function audioRow(text){
@@ -584,7 +734,7 @@ function runSession({title,exercises,onDone}){
 
   function finish(){
     stopAudio(); document.onkeydown=null;
-    touchStreak(); S.xp+=xp; logEvent({kind:'session',id:title,ok:true,xp,acc:Math.round(done/((done+wrong)||1)*100)}); paintStats();
+    inSession=false; logEvent({kind:'session',id:title,ok:true,xp,unit:unitId,acc:Math.round(done/((done+wrong)||1)*100)}); recompute(); save(); paintStats();
     const acc=Math.round(done/(done+wrong)*100)||100;
     $('#pf').style.width='100%';
     app.innerHTML=`<div class="done"><div class="trophy">🏆</div><h1>Session complete</h1>
@@ -701,21 +851,30 @@ $('#btnSet').onclick=()=>{
     <p><b>Speaking strictness</b><br><select id="stc"><option value="easy" ${S.strict==='easy'?'selected':''}>Easy (forgiving)</option><option value="normal" ${S.strict==='normal'?'selected':''}>Normal</option><option value="strict" ${S.strict==='strict'?'selected':''}>Strict</option></select></p>
     <p><b>Slow speed</b>: <span id="sv">${S.slow}</span>x<br><input type="range" id="sr" min="0.3" max="0.8" step="0.05" value="${S.slow}" style="width:100%"></p>
     <div class="row"><button class="btn sm" id="tn">🔊 Test normal</button><button class="btn blue sm" id="ts">🐢 Test slow</button></div>
+    <div id="syncBox"></div>
     <hr style="border:0;border-top:2px solid var(--line);margin:18px 0">
     <div class="row" style="justify-content:space-between"><button class="btn red sm" id="rs">Reset progress</button><button class="btn ghost sm" id="cl">Close</button></div></div>`;
   document.body.appendChild(o);
   const close=()=>{stopAudio();o.remove()};
   o.onclick=e=>{if(e.target===o)close()};
   $('#cl',o).onclick=close;
+  renderSyncBox(o);
   $('#vs',o).onchange=e=>{S.voice=e.target.value;save()};
   $('#sr',o).oninput=e=>{S.slow=parseFloat(e.target.value);$('#sv',o).textContent=S.slow;save()};
   $('#stc',o).onchange=e=>{S.strict=e.target.value;save()};
   $('#tn',o).onclick=()=>say('Привет! Как дела?');
   $('#ts',o).onclick=()=>say('Привет! Как дела?',true);
-  $('#rs',o).onclick=()=>{ if(confirm('Erase XP, streak and all progress?')){ S=Object.assign(S,{xp:0,streak:0,last:'',units:{},letters:{},log:[]}); save(); close(); go('home'); } };
+  $('#rs',o).onclick=()=>{
+    if(!confirm('Erase XP, streak and all progress'+(SYNC.token?' on all synced devices':'')+'?')) return;
+    Object.assign(S,{xp:0,streak:0,last:'',units:{},letters:{},log:[],xpBase:0,unitsBase:{},resetAt:Date.now()});
+    recompute(); save(); close(); go('home'); if(SYNC.token) syncNow();
+  };
 };
 
+migrate(); recompute(); paintStats();
 go('home');
+if(SYNC.token) syncNow();
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&SYNC.token&&Date.now()-(SYNC.last||0)>60000) syncNow(); });
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
