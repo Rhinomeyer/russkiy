@@ -1,0 +1,25 @@
+Prompt to give Claude (or any model) when you want more content. Fill in the topic.
+
+---
+Write {N} Russian sentence cards for a learner who is an English-speaking man talking with his
+girlfriend's family. Topic: {TOPIC}. Level: beginner to lower intermediate.
+
+Output ONLY a JSON array. Each row is:
+  ["category", tier, "Russian with stress", "English", {"note": "...", "cloze": "...", "hint": "..."}]
+
+Rules:
+- category is one of: greet, table, family, people, holiday, daily, past
+- tier 1 = needed for family conversations, 2 = common, 3 = later
+- Mark stress with "+" placed right AFTER the stressed vowel: Здра+вствуйте, молоко+
+- Words with one syllable and words with ё get no mark. Every other word gets exactly one mark.
+- Use the formal вы unless the card is clearly about ты.
+- Sentences of 2 to 7 words. No names of real people.
+- The last field is optional. Add "cloze" (a word that appears exactly as written in the sentence,
+  with its mark) and a short "hint" naming the case only when the sentence shows a useful ending.
+- Do not use em dashes.
+
+Then, before anything goes into content.js:
+  1. Save the array as batch.json and run:   node tools/validate_content.js --batch batch.json
+  2. Paste the rows into NOTES in content.js, at the END of their category.
+  3. node tools/extract_texts.js && python tools/check_stress.py   (do not trust the model's stress marks)
+  4. python tools/make_audio.py

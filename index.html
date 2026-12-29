@@ -744,14 +744,43 @@ let ruVoices=[];
 function loadVoices(){
   if(!('speechSynthesis' in window)) return;
   ruVoices=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang));
-  const b=$('#voiceBanner'); if(b) b.style.display=ruVoices.length?'none':'block';
+  const b=$('#voiceBanner'); if(b) b.style.display=(ruVoices.length||hasAudio())?'none':'block';
 }
 if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=loadVoices; loadVoices(); }
 function pickVoice(){
   if(!ruVoices.length) return null;
   return ruVoices.find(v=>v.voiceURI===S.voice) || ruVoices.find(v=>/google/i.test(v.name)) || ruVoices[0];
 }
+/* Recorded audio (made by tools/make_audio.py) is used when it exists. Anything else uses the browser voice. */
+const akey=t=>plain(t).toLowerCase().replace(/\s+/g,' ').trim();
+let AUDIO={}, curClip=null; const clipUrl={};
+const hasAudio=()=>Object.keys(AUDIO).length>0;
+fetch('audio/manifest.json').then(r=>r.ok?r.json():{}).then(m=>{ if(m&&typeof m==='object') AUDIO=m; const b=document.getElementById('voiceBanner'); if(b&&hasAudio()) b.style.display='none'; }).catch(()=>{});
+async function clipFor(file){
+  if(!clipUrl[file]){ const r=await fetch('audio/'+file); if(!r.ok) throw new Error('audio '+r.status); clipUrl[file]=URL.createObjectURL(await r.blob()); }
+  return clipUrl[file];
+}
+function stopClip(){ if(curClip){ const c=curClip; curClip=null; try{c.a.pause()}catch(e){} c.done(); } }
+function playClip(file,speed,cb){
+  return clipFor(file).then(url=>new Promise((res,rej)=>{
+    const a=new Audio(url); try{ a.preservesPitch=true; a.mozPreservesPitch=true; a.webkitPreservesPitch=true; }catch(e){}
+    a.playbackRate=speed; let fin=false;
+    const done=()=>{ if(fin) return; fin=true; if(curClip&&curClip.a===a) curClip=null; res(); cb&&cb(); };
+    a.onended=done; a.onerror=()=>{ if(fin) return; fin=true; if(curClip&&curClip.a===a) curClip=null; rej(new Error('play')); };
+    curClip={a,done}; a.play().catch(e=>{ if(fin) return; fin=true; curClip=null; rej(e); });
+  }));
+}
 function say(text,slow=false,cb,rate){
+  const ent=S.useAudio!==false&&AUDIO[akey(text)];
+  if(ent){
+    stopClip(); try{speechSynthesis.cancel()}catch(e){}
+    const file=slow&&ent.s?ent.s:ent.n, speed=rate?rate/0.95:(slow&&!ent.s?Math.max(0.5,S.slow+0.2):1);
+    playClip(file,speed,cb).catch(()=>ttsSay(text,slow,cb,rate));
+    return;
+  }
+  ttsSay(text,slow,cb,rate);
+}
+function ttsSay(text,slow=false,cb,rate){
   if(!('speechSynthesis' in window)){ cb&&cb(); return; }
   text=plain(text);
   speechSynthesis.cancel();
@@ -768,7 +797,7 @@ const sayP=(t,rate)=>new Promise(r=>say(t,false,r,rate));
 /* ============================ SPEECH IN ============================ */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec=null;
-function stopAudio(){ try{speechSynthesis.cancel()}catch(e){} try{rec&&rec.abort()}catch(e){} rec=null; }
+function stopAudio(){ stopClip(); try{speechSynthesis.cancel()}catch(e){} try{rec&&rec.abort()}catch(e){} rec=null; }
 // Resolves to a list of {text, conf}. onState('ready') fires when the mic is really open,
 // onState('interim', text) shows what is being heard live.
 function listen(onState){
@@ -1080,7 +1109,7 @@ function viewShadow(){
   <div class="fld"><select id="shSel">${CATS.map(c=>`<optgroup label="${esc(c.name)}">${NOTES.map((x,i)=>x.cat===c.id?`<option value="${i}"${i===SH.i?' selected':''}>${esc(plain(x.ru))}</option>`:'').join('')}</optgroup>`).join('')}</select></div>
   <div class="card" style="text-align:center"><div class="shbig">${rh(n.ru)}</div><div class="en">${esc(n.en)}</div>
    <div class="pbar"><button class="btn" id="shN">🔊 Normal</button><button class="btn blue" id="shS">🐢 0.75x</button><button class="btn ghost" id="shL">🔁 Loop x3</button></div>
-   <div class="pbar"><button class="btn red" id="shR"${canRec?'':' disabled'}>⏺ Record</button><button class="btn ghost" id="shM" disabled>▶ Mine</button><button class="btn ghost" id="shAB" disabled>⇄ Compare</button></div>
+   <div class="pbar"><button class="btn red" id="shR"${canRec?'':' disabled'}>⏺ Record</button><button class="btn ghost" id="shM" disabled>▶ Mine</button><button class="btn ghost" id="shAB" disabled>⇄ Compare</button><a class="btn ghost" id="shDl" style="display:none;text-align:center;text-decoration:none">⬇ Download take</a></div>
    <div class="status" id="shSt">${canRec?'Recordings stay on this device and are not saved.':'This browser cannot record audio. Listening and looping still work.'}</div></div></div>`;
   const alive=()=>document.getElementById('shRoot'), st=t=>{ const e=$('#shSt'); if(e) e.textContent=t; };
   const stop=()=>{ SH.tok++; stopAudio(); };
@@ -1094,7 +1123,7 @@ function viewShadow(){
     if(my===SH.tok&&alive()) st('Now say it once on your own, without the voice.');
   };
   const playMine=()=>new Promise(r=>{ if(!SH.url) return r(); const a=new Audio(SH.url); a.onended=a.onerror=r; a.play().catch(r); });
-  const gotRec=!!SH.url; if(gotRec){ $('#shM').disabled=false; $('#shAB').disabled=false; }
+  const gotRec=!!SH.url; if(gotRec){ $('#shM').disabled=false; $('#shAB').disabled=false; const dl=$('#shDl'); dl.href=SH.url; dl.download='take.'+(SH.ext||'m4a'); dl.style.display=''; }
   $('#shM').onclick=async()=>{ stop(); await playMine(); };
   $('#shAB').onclick=async()=>{
     stop(); const my=SH.tok;
@@ -1112,9 +1141,9 @@ function viewShadow(){
       mr.onstop=()=>{
         stream.getTracks().forEach(t=>t.stop()); SH.rec=null; clearTimeout(mr._t);
         if(SH.url) URL.revokeObjectURL(SH.url);
-        SH.url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/mp4'}));
+        const bt=mr.mimeType||'audio/mp4'; SH.url=URL.createObjectURL(new Blob(chunks,{type:bt})); SH.ext=/webm/.test(bt)?'webm':/ogg/.test(bt)?'ogg':'m4a';
         logEvent({kind:'shadow',id:n.ru,ok:true});
-        if(alive()){ b.textContent='⏺ Record'; b.classList.remove('rec'); $('#shM').disabled=false; $('#shAB').disabled=false; st('Saved for this session. Tap Compare to hear model and you in turn.'); }
+        if(alive()){ const dl=$('#shDl'); dl.href=SH.url; dl.download='take.'+SH.ext; dl.style.display=''; b.textContent='⏺ Record'; b.classList.remove('rec'); $('#shM').disabled=false; $('#shAB').disabled=false; st('Saved for this session. Tap Compare to hear model and you in turn.'); }
       };
       mr.start(); mr._t=setTimeout(()=>{ try{mr.stop()}catch(e){} },20000);
       b.textContent='⏹ Stop'; b.classList.add('rec'); st('Recording. Say the phrase, then tap Stop.');
@@ -1698,6 +1727,7 @@ $('#btnSet').onclick=()=>{
   o.innerHTML=`<div class="modal"><h2>Settings</h2>
     <p><b>Russian voice</b><br><select id="vs">${ruVoices.length?ruVoices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===(pickVoice()||{}).voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option>No Russian voice found</option>'}</select></p>
     <p><b>Speaking strictness</b><br><select id="stc"><option value="easy" ${S.strict==='easy'?'selected':''}>Easy (forgiving)</option><option value="normal" ${S.strict==='normal'?'selected':''}>Normal</option><option value="strict" ${S.strict==='strict'?'selected':''}>Strict</option></select></p>
+    ${hasAudio()?`<p><label><input type="checkbox" id="ua"${S.useAudio!==false?' checked':''}> Use recorded voice when available</label><br><button class="btn ghost sm" id="offl" style="margin-top:6px">Save audio for offline</button> <span class="mut" id="offs"></span></p>`:''}
     <p><b>Review retention</b><br><select id="ret"><option value="0.85">0.85, fewer reviews</option><option value="0.9">0.90, recommended</option><option value="0.92">0.92, more reviews</option></select></p>
     <p><b>New cards per day</b><br><select id="npd"><option value="5">5</option><option value="8">8</option><option value="10">10</option></select></p>
     <p><b>Slow speed</b>: <span id="sv">${S.slow}</span>x<br><input type="range" id="sr" min="0.3" max="0.8" step="0.05" value="${S.slow}" style="width:100%"></p>
@@ -1713,6 +1743,14 @@ $('#btnSet').onclick=()=>{
   renderSyncBox(o);
   $('#vs',o).onchange=e=>{S.voice=e.target.value;save()};
   $('#sr',o).oninput=e=>{S.slow=parseFloat(e.target.value);$('#sv',o).textContent=S.slow;save()};
+  if($('#ua',o)){
+    $('#ua',o).onchange=e=>{ S.useAudio=e.target.checked; save(); };
+    $('#offl',o).onclick=async()=>{
+      const files=[...new Set(Object.values(AUDIO).flatMap(e=>[e.n,e.s].filter(Boolean)))]; let n=0,bad=0; const st=$('#offs',o);
+      for(const f of files){ try{ const r=await fetch('audio/'+f); if(!r.ok) throw 0; await r.arrayBuffer(); }catch(e){ bad++; } n++; if(n%10===0||n===files.length) st.textContent=n+' of '+files.length; }
+      st.textContent=bad?('Done, '+bad+' failed'):'Saved '+files.length+' files';
+    };
+  }
   $('#ret',o).value=String(S.retention||0.9); $('#npd',o).value=String(S.newPerDay||8);
   $('#ret',o).onchange=e=>{S.retention=parseFloat(e.target.value);save()};
   $('#npd',o).onchange=e=>{S.newPerDay=parseInt(e.target.value);save()};
