@@ -46,7 +46,7 @@ async def main():
     ap.add_argument('--voice', default='ru-RU-SvetlanaNeural', help='or ru-RU-DmitryNeural')
     ap.add_argument('--slow-rate', default='-35%')
     ap.add_argument('--engine', choices=['edge', 'fake'], default='edge')
-    ap.add_argument('--jobs', type=int, default=2)
+    ap.add_argument('--jobs', type=int, default=5)
     ap.add_argument('--texts', default=os.path.join(ROOT, 'tools', 'texts.json'))
     ap.add_argument('--limit', type=int, default=0)
     a = ap.parse_args()
@@ -77,9 +77,10 @@ async def main():
                     await asyncio.sleep(2 * (attempt + 1))
             failed.append((t['text'], str(err))); return None
 
-    for t in texts:
+    async def both(t):
         n, s = await asyncio.gather(one(t, False), one(t, True))
         if n: man[t['key']] = {'n': n, **({'s': s} if s else {})}
+    await asyncio.gather(*[both(t) for t in texts])
     json.dump(man, open(mpath, 'w', encoding='utf-8'), ensure_ascii=False, indent=0, sort_keys=True)
     print(f'{len(man)} entries in manifest, {done} new files, {len(failed)} failed')
     for t, e in failed[:10]: print('FAILED:', t, e)
