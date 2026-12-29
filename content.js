@@ -18,7 +18,7 @@ const CATS=[
 // [category, tier (1 = family-critical, 2 = common, 3 = later), Russian, English, {note, cloze, hint}]
 const NOTES=[
  /* greetings and politeness */
- ['greet',1,'Здра+вствуйте!','Hello (formal)',{note:'Use with in-laws until they invite you to say ты.'}],
+ ['greet',1,'Здра+вствуйте!','Hello (formal)',{note:'Use with her parents until they invite you to say ты.'}],
  ['greet',1,'Приве+т!','Hi (informal)'],
  ['greet',1,'До+брое у+тро!','Good morning!'],
  ['greet',1,'До+брый ве+чер!','Good evening!'],
@@ -55,22 +55,21 @@ const NOTES=[
  ['table',2,'У вас есть чай?','Do you have tea?'],
 
  /* family terms */
- ['family',1,'Э+то моя+ жена+.','This is my wife.'],
- ['family',1,'Э+то мой муж.','This is my husband.'],
  ['family',1,'Э+то моя+ ма+ма.','This is my mom.'],
  ['family',1,'Э+то мой па+па.','This is my dad.'],
- ['family',1,'Э+то моя+ тёща.','This is my mother-in-law.',{note:'Тёща is your wife\'s mother.'}],
- ['family',1,'Э+то мой тесть.','This is my father-in-law.',{note:'Тесть is your wife\'s father.'}],
- ['family',1,'Э+то моя+ свекро+вь.','This is my mother-in-law.',{note:'Свекровь is your husband\'s mother.'}],
- ['family',1,'Э+то мой свёкор.','This is my father-in-law.',{note:'Свёкор is your husband\'s father.'}],
  ['family',1,'Э+то моя+ ба+бушка.','This is my grandmother.'],
  ['family',1,'Э+то мой де+душка.','This is my grandfather.'],
- ['family',2,'Э+то мой внук.','This is my grandson.'],
- ['family',2,'Э+то моя+ вну+чка.','This is my granddaughter.'],
- ['family',2,'Э+то мой племя+нник.','This is my nephew.'],
  ['family',1,'У меня+ есть брат и сестра+.','I have a brother and a sister.'],
  ['family',1,'У вас есть бра+тья и сёстры?','Do you have brothers and sisters?'],
  ['family',1,'У меня+ нет дете+й.','I have no children.',{cloze:'дете+й',hint:'genitive plural (absence)'}],
+ ['family',1,'Э+то моя+ де+вушка.','This is my girlfriend.'],
+ ['family',1,'Э+то её ма+ма.','This is her mom.'],
+ ['family',1,'Э+то её па+па.','This is her dad.'],
+ ['family',1,'Э+то её роди+тели.','These are her parents.'],
+ ['family',1,'Как зову+т её па+пу?','What is her dad\'s name?'],
+ ['family',1,'Я рад с ва+ми познако+миться.','I am glad to meet you.',{note:'Use рад if you are a man and ра+да if you are a woman.'}],
+ ['family',1,'Спаси+бо за приглаше+ние.','Thank you for the invitation.'],
+ ['family',2,'У вас о+чень ую+тный дом.','You have a very cozy home.'],
 
  /* talking about people */
  ['people',1,'Как зову+т ва+шу ма+му?','What is your mother\'s name?'],
@@ -119,3 +118,45 @@ const NOTES=[
  ['past',3,'Вчера+ я прочита+л кни+гу.','Yesterday I read a book (finished it).',{note:'Perfective: a completed result.'}],
  ['past',3,'За+втра я бу+ду рабо+тать.','Tomorrow I will work.']
 ].map(a=>Object.assign({cat:a[0],tier:a[1],ru:a[2],en:a[3]},a[4]||{}));
+
+
+/* Minimal pairs: [word A, meaning, word B, meaning, group]. Groups: soft (hard vs soft consonant), y (ы vs и), voice (voiced vs voiceless). */
+const MINPAIRS=[
+ ['лук','onion','люк','hatch','soft'],['мел','chalk','мель','shoal','soft'],['брат','brother','брать','to take','soft'],
+ ['кон','stake (in a game)','конь','horse','soft'],['у+гол','corner','у+голь','coal','soft'],['стал','became','сталь','steel','soft'],
+ ['мол','they say','моль','moth','soft'],['мат','checkmate','мать','mother','soft'],['вес','weight','весь','whole','soft'],
+ ['был','was','бил','beat','y'],['мыл','washed','мил','dear','y'],
+ ['жар','heat','шар','ball','voice'],['бо+чка','barrel','по+чка','kidney','voice'],['зуб','tooth','суп','soup','voice'],['гора+','mountain','кора+','bark','voice']
+];
+
+/* ты or вы. [situation, correct form, why] */
+const SCEN=[
+ ['Her mother, meeting for the first time','вы','Use вы with parents until they offer ты.'],
+ ['Her father, whom you have known for a year but who has not offered ты','вы','Wait for them to suggest "давай на ты".'],
+ ['Her father, who has just said "давай на ты"','ты','Once they offer, switch and do not go back.'],
+ ['Her grandmother','вы','Older relatives get вы unless they say otherwise.'],
+ ['Her younger brother, age 12','ты','Children always get ты.'],
+ ['Her friend your own age, at a party','ты','Peers usually use ты.'],
+ ['A shop assistant','вы','Strangers get вы.'],
+ ['Her whole family at the dinner table','вы','Вы is also the plural: one word for "you all".']
+];
+/* [formal (вы), informal (ты)] */
+const SCENPH=[
+ ['Здра+вствуйте!','Приве+т!','Hello'],
+ ['Как ва+ши дела+?','Как твои+ дела+?','How are things?'],
+ ['Спаси+бо вам!','Спаси+бо тебе+!','Thank you'],
+ ['Хоти+те чай?','Хо+чешь чай?','Do you want tea?'],
+ ['Как вас зову+т?','Как тебя+ зову+т?','What is your name?'],
+ ['До свида+ния!','Пока+!','Goodbye']
+];
+
+/* Sound guide, in order of how much each one matters for being understood. */
+const GUIDE=[
+ {t:'Word stress',x:'Stress moves around and is not written in normal text, but a wrong stress changes the word and spoils the vowels. Learn every word with its mark and its audio, never without.',eg:'за+мок (castle) and замо+к (lock). му+ка (torment) and мука+ (flour).',drill:'stress'},
+ {t:'Vowel reduction',x:'Unstressed о sounds like а. Unstressed е and я after a soft consonant lean toward и. It follows from the stress, so you get it by drilling stress, not by memorising rules.',eg:'молоко+ sounds like "malakó". ',drill:'stress'},
+ {t:'Hard and soft consonants',x:'Most consonants come in a hard and a soft version, and the soft one changes the word. English speakers skip the softness, most of all before и. Train your ear first, then your mouth.',eg:'лук and люк. мел and мель. брат and брать. кон and конь.',drill:'pairs'},
+ {t:'The letter Ы',x:'English has no Ы. Cue: say "ee", hold your tongue in that position, then pull it back as if for "oo", with your lips relaxed and not rounded.',eg:'был and бил. мыл and мил.',drill:'pairs'},
+ {t:'The letter Р',x:'A tapped r is understood fine, and a full trill is a bonus. Do not let the r vanish after a vowel. Cue: build it from the quick tap in American "butter" or "ladder".',eg:'уда+р. го+рка. ры+ба.',drill:''},
+ {t:'Clusters and devoicing',x:'Voiced consonants turn voiceless at the end of a word and next to voiceless ones. A preposition sounds like the first syllable of the next word. Some letters are silent in common words.',eg:'хлеб sounds like "khlep". в Москве+ sounds like "fmaskvye". In здра+вствуйте the first в is silent.',drill:'dictate'},
+ {t:'No puff on П, Т, К',x:'English adds a small burst of air to these. Russian does not. Hold a finger in front of your mouth: it should not feel a puff. This matters less than the first three.',eg:'па+па. тот. ко+т.',drill:''}
+];

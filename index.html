@@ -144,6 +144,20 @@ select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100
 .mic.small{width:64px;height:64px;font-size:26px;margin:10px auto 4px}
 .tp{min-height:20px;margin-top:4px}
 .words.sm span{font-size:18px;padding:1px 7px}
+.stw{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:18px 0;font-size:40px;font-weight:800}
+.stw span{padding:4px 2px}
+.stw .vw{font:inherit;border:2px dashed var(--line);border-radius:12px;background:var(--card);padding:4px 10px;min-width:44px;min-height:56px;color:var(--ink)}
+.stw .vw.good{background:var(--greenl,#dff3e8);border:2px solid var(--green)}.stw .vw.bad{background:#fde3e3;border:2px solid var(--red)}
+.dw{display:inline-block;margin:3px 4px;padding:1px 8px;border-radius:8px;font-size:20px;font-weight:700}
+.dw.ok{background:#dff3e8}.dw.bad{background:#fde3e3}.dw.miss{background:#fde3e3;border:1px dashed var(--red)}
+.dt{color:var(--red);text-decoration:underline;text-decoration-thickness:3px}
+.shbig{font-size:30px;font-weight:800;line-height:1.3;margin:6px 0}
+.pbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pbar .btn{flex:1 1 130px}
+.btn.rec{background:var(--red);border-color:#a22}
+.fld{display:grid;gap:4px;margin:8px 0;text-align:left}
+.fld input,.fld select,.fld textarea{font:inherit;font-size:16px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.gd{margin-bottom:12px;text-align:left}.gd h3{margin:0 0 4px}.gd .eg{background:#fff6dc;border-radius:10px;padding:6px 10px;margin:8px 0;font-size:17px}
 .steps{margin:8px 0 10px;padding-left:20px;font-size:14px}
 .steps li{margin-bottom:4px}
 .bars{display:flex;gap:8px;align-items:flex-end;height:110px;margin:8px 0 4px}
@@ -265,11 +279,10 @@ const UNITS = [
  {id:'family',icon:'👪',name:'Family',words:[
   ['ма+ма','mama','mom','f'],['па+па','papa','dad','m'],['брат','brat','brother','m'],['сестра+','syestra','sister','f'],
   ['ба+бушка','baboosh-ka','grandmother','f'],['де+душка','dyedoosh-ka','grandfather','m'],['сын','syn','son','m'],['дочь','doch','daughter','f']]},
- {id:'inlaws',icon:'💍',name:'Spouse and in-laws',words:[
-  ['жена+','zhyena','wife','f'],['муж','moozh','husband','m'],
-  ['тёща','tyoshcha','mother-in-law','f','Your wife\'s mother'],['тесть','tyest','father-in-law','m','Your wife\'s father'],
-  ['свекро+вь','svyekrof','mother-in-law','f','Your husband\'s mother'],['свёкор','svyokar','father-in-law','m','Your husband\'s father'],
-  ['внук','vnook','grandson','m'],['вну+чка','vnoochka','granddaughter','f'],['племя+нник','plyemyanneek','nephew','m'],['де+ти','dyetee','children']]},
+ {id:'partner',icon:'💞',name:'Partner and her family',words:[
+  ['де+вушка','dyevooshka','girlfriend, girl','f'],['па+рень','paryen','boyfriend, guy','m'],['роди+тели','radeeteli','parents'],['семья+','symya','family','f'],
+  ['друг','droog','friend (male)','m'],['подру+га','padrooga','friend (female)','f'],['гость','gost','guest','m'],['дом','dom','house, home','m'],
+  ['её','yeyo','her'],['вы','vy','you (formal or plural)'],['ты','ty','you (informal)']]},
  {id:'food',icon:'🍞',name:'Food and drink',words:[
   ['хлеб','khlyep','bread','m'],['вода+','vada','water','f'],['молоко+','malako','milk','n'],['чай','chai','tea','m'],
   ['ко+фе','kofye','coffee','m'],['я+блоко','yabloka','apple','n'],['суп','soop','soup','m'],['сыр','syr','cheese','m']]},
@@ -291,7 +304,7 @@ const UNITS = [
 
 /* ============================ STATE ============================ */
 const KEY='russkiy-v1';
-const DEFAULTS=()=>({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal',xpBase:0,unitsBase:{},resetAt:0,migrated:false,cards:{},retention:0.9,newPerDay:8});
+const DEFAULTS=()=>({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal',xpBase:0,unitsBase:{},resetAt:0,migrated:false,cards:{},people:[],retention:0.9,newPerDay:8});
 let S=Object.assign(DEFAULTS(),JSON.parse(localStorage.getItem(KEY)||'{}'));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -384,12 +397,23 @@ function cleanCards(m){
   }
   return o;
 }
+function cleanPeople(a){
+  const m={}, t=(v,n)=>String(v==null?'':v).slice(0,n);
+  (Array.isArray(a)?a:[]).forEach(x=>{
+    if(!x||typeof x!=='object'||!x.id) return;
+    const o={id:t(x.id,24),label:t(x.label,60),name:t(x.name,40),patr:t(x.patr,40),form:x.form==='ты'?'ты':'вы',notes:t(x.notes,300),u:Number(x.u)||0};
+    if(x.del) o.del=true;
+    if(!m[o.id]||o.u>m[o.id].u) m[o.id]=o;
+  });
+  return Object.values(m).slice(0,60);
+}
+const mergePeople=(a,b)=>cleanPeople(a.concat(b));
 function normalize(p){
   p=p&&typeof p==='object'?p:{};
   return {resetAt:Number(p.resetAt)||0,xpBase:Number(p.xpBase)||0,unitsBase:numMap(p.unitsBase,999),letters:numMap(p.letters,2),
-          log:(Array.isArray(p.log)?p.log:[]).map(cleanEvent).filter(Boolean),cards:cleanCards(p.cards)};
+          log:(Array.isArray(p.log)?p.log:[]).map(cleanEvent).filter(Boolean),cards:cleanCards(p.cards),people:cleanPeople(p.people)};
 }
-const payload=()=>({resetAt:S.resetAt,xpBase:S.xpBase,unitsBase:S.unitsBase,letters:S.letters,log:S.log,cards:S.cards});
+const payload=()=>({resetAt:S.resetAt,xpBase:S.xpBase,unitsBase:S.unitsBase,letters:S.letters,log:S.log,cards:S.cards,people:S.people});
 // Union of events, max of monotonic counters. A reset on any device wins over older data everywhere.
 function mergeStates(a,b){
   const reset=Math.max(a.resetAt,b.resetAt);
@@ -403,9 +427,9 @@ function mergeStates(a,b){
   const maxMap=key=>{ const o={}; side.forEach(x=>Object.keys(x[key]).forEach(k=>o[k]=Math.max(o[k]||0,x[key][k]))); return o; };
   // review cards: the most recently reviewed copy wins
   const cards={}; side.forEach(x=>Object.keys(x.cards).forEach(k=>{ if(!cards[k]||x.cards[k].last_review>cards[k].last_review) cards[k]=x.cards[k]; }));
-  return {resetAt:reset,xpBase:Math.max(...side.map(x=>x.xpBase)),unitsBase:maxMap('unitsBase'),letters:maxMap('letters'),log:trimLog(log),cards};
+  return {resetAt:reset,xpBase:Math.max(...side.map(x=>x.xpBase)),unitsBase:maxMap('unitsBase'),letters:maxMap('letters'),log:trimLog(log),cards,people:mergePeople(a.people,b.people)};
 }
-const core=p=>JSON.stringify([p.resetAt,p.xpBase,Object.entries(p.unitsBase).sort(),Object.entries(p.letters).sort(),p.log.map(e=>e.t+'|'+e.kind+'|'+e.id),Object.entries(p.cards).map(([k,c])=>k+'|'+c.last_review).sort()]);
+const core=p=>JSON.stringify([p.resetAt,p.xpBase,Object.entries(p.unitsBase).sort(),Object.entries(p.letters).sort(),p.log.map(e=>e.t+'|'+e.kind+'|'+e.id),Object.entries(p.cards).map(([k,c])=>k+'|'+c.last_review).sort(),p.people.map(x=>x.id+'|'+x.u).sort()]);
 async function gh(path,opts){
   opts=opts||{};
   const headers={'Authorization':'Bearer '+SYNC.token,'Accept':'application/vnd.github+json'};
@@ -435,7 +459,7 @@ async function readRemote(){
   }
 }
 function applyMerged(m){
-  S.resetAt=m.resetAt; S.xpBase=m.xpBase; S.unitsBase=m.unitsBase; S.letters=m.letters; S.log=m.log; S.cards=m.cards;
+  S.resetAt=m.resetAt; S.xpBase=m.xpBase; S.unitsBase=m.unitsBase; S.letters=m.letters; S.log=m.log; S.cards=m.cards; S.people=m.people;
   recompute(); save(); paintStats();
 }
 async function syncNow(){
@@ -517,6 +541,60 @@ function weightedPick(arr,n,wf){
   }
   return out;
 }
+
+/* ============================ DRILL HELPERS ============================ */
+const VOW='аеёиоуыэюя';
+function dictDiff(got,exp){
+  const E=exp.split(/\s+/).map(w=>w.replace(/^[^а-яёА-ЯЁ+]+|[^а-яёА-ЯЁ+]+$/g,'')).filter(Boolean);
+  const G=got.split(/\s+/).map(w=>norm(w).trim()).filter(Boolean);
+  const ek=E.map(w=>norm(w).trim());
+  const n=ek.length,m=G.length, dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) dp[i][j]=ek[i]===G[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const ops=[]; let i=0,j=0, runE=[], runG=[];
+  const flush=()=>{ const k=Math.min(runE.length,runG.length);
+    for(let x=0;x<k;x++) ops.push({t:'sub',e:runE[x],g:runG[x]});
+    for(let x=k;x<runE.length;x++) ops.push({t:'miss',e:runE[x]});
+    for(let x=k;x<runG.length;x++) ops.push({t:'extra',g:runG[x]});
+    runE=[]; runG=[]; };
+  while(i<n||j<m){
+    if(i<n&&j<m&&ek[i]===G[j]){ flush(); ops.push({t:'ok',e:E[i]}); i++; j++; }
+    else if(j>=m||(i<n&&dp[i+1][j]>=dp[i][j+1])){ runE.push(E[i]); i++; }
+    else { runG.push(G[j]); j++; }
+  }
+  flush();
+  let ok=true, html='', notes='';
+  for(const o of ops){
+    if(o.t==='ok') html+=`<span class="dw ok">${rh(o.e)}</span>`;
+    else { ok=false;
+      if(o.t==='miss') html+=`<span class="dw miss">${rh(o.e)}</span>`;
+      else if(o.t==='sub'){
+        const pe=norm(o.e).trim(); let k=0; while(k<pe.length&&k<o.g.length&&pe[k]===o.g[k]) k++;
+        let idx=0,cnt=0; while(idx<o.e.length&&cnt<k){ if(o.e[idx]!=='+') cnt++; idx++; }
+        if(o.e[idx]==='+') idx++;
+        html+=`<span class="dw bad">${rh(o.e.slice(0,idx))}<span class="dt">${rh(o.e.slice(idx))}</span></span>`;
+        const tail=pe.length-k;
+        notes+=`<div>${esc(o.g)} → ${k>0&&tail<=3?'ending: ':''}<b>${esc(pe.slice(k)||'(nothing)')}</b></div>`;
+      } else notes+=`<div>Extra word: <b>${esc(o.g)}</b></div>`;
+    }
+  }
+  return {ok,html,notes};
+}
+// Patronymic suggestion. Rules plus the common exceptions. Always check it with the family.
+const PATEX={'павел':'Павлович','лев':'Львович','пётр':'Петрович','петр':'Петрович','яков':'Яковлевич','михаил':'Михайлович','никита':'Никитич','илья':'Ильич','лука':'Лукич','фома':'Фомич','кузьма':'Кузьмич','савва':'Саввич'};
+const PATF={'никита':'Никитична','илья':'Ильинична','лука':'Лукинична','фома':'Фоминична','кузьма':'Кузьминична','савва':'Саввична'};
+function patroSuggest(father,female){
+  const f=father.trim().toLowerCase(); if(!f) return '';
+  let m=PATEX[f];
+  if(!m){
+    const cap=father.trim()[0].toUpperCase()+f.slice(1), last=f.slice(-1);
+    if(last==='й'||last==='ь') m=cap.slice(0,-1)+'евич';
+    else if(!VOW.includes(last)) m=cap+(/[жшчщц]$/.test(f)?'евич':'ович');
+    else return '';
+  }
+  return female?(PATF[f]||m.replace(/ич$/,'на')):m;
+}
+const peopleList=()=>S.people.filter(x=>!x.del);
+const pid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* ============================ FSRS REVIEW ============================ */
 const NOTEBYID={}, CARDIDX={};
@@ -651,17 +729,19 @@ function pickVoice(){
   if(!ruVoices.length) return null;
   return ruVoices.find(v=>v.voiceURI===S.voice) || ruVoices.find(v=>/google/i.test(v.name)) || ruVoices[0];
 }
-function say(text,slow=false){
-  if(!('speechSynthesis' in window)) return;
+function say(text,slow=false,cb,rate){
+  if(!('speechSynthesis' in window)){ cb&&cb(); return; }
   text=plain(text);
   speechSynthesis.cancel();
   setTimeout(()=>{
     const u=new SpeechSynthesisUtterance(text);
     u.lang='ru-RU'; const v=pickVoice(); if(v) u.voice=v;
-    u.rate = slow ? S.slow : 0.95;
+    u.rate = rate || (slow ? S.slow : 0.95);
+    if(cb){ let d=false; const f=()=>{ if(!d){ d=true; cb(); } }; u.onend=f; u.onerror=f; setTimeout(f,20000); }
     speechSynthesis.speak(u);
   },40);
 }
+const sayP=(t,rate)=>new Promise(r=>say(t,false,r,rate));
 
 /* ============================ SPEECH IN ============================ */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -751,7 +831,7 @@ const SR_ERR={
 /* ============================ ROUTER / VIEWS ============================ */
 function go(view,arg){
   currentView=view; stopAudio(); document.onkeydown=null; window.scrollTo(0,0); paintStats();
-  ({home:viewHome,alpha:viewAlpha,stats:viewStats,book:viewBook}[view])(arg);
+  ({home:viewHome,alpha:viewAlpha,stats:viewStats,book:viewBook,shadow:viewShadow,people:viewPeople,guide:viewGuide}[view])(arg);
 }
 $('#logo').onclick=()=>go('home');
 $('#btnStats').onclick=()=>go('stats');
@@ -770,8 +850,12 @@ function viewHome(){
   <div class="cards hubs">
     <div class="card hub"><div class="big">А Б В</div><div><b>Alphabet</b><div class="sub" style="margin:0">${seen} of 33 letters seen</div></div>
       <div class="row"><button class="btn" id="hLearn">Learn</button><button class="btn blue" id="hQuiz">Quiz</button><button class="btn ghost" id="hSpeak">Speak</button></div></div>
-    <div class="card hub"><div class="big">👪</div><div><b>Family phrasebook</b><div class="sub" style="margin:0">Greetings, table, in-laws, holidays</div></div>
+    <div class="card hub"><div class="big">👪</div><div><b>Family phrasebook</b><div class="sub" style="margin:0">Greetings, table, family, holidays</div></div>
       <div class="row"><button class="btn" id="hBook">Open</button></div></div>
+    <div class="card hub"><div class="big">🔊</div><div><b>Sound practice</b><div class="sub" style="margin:0">Minimal pairs, stress, dictation, shadowing</div></div>
+      <div class="row"><button class="btn" id="hPairs">Pairs</button><button class="btn blue" id="hStress">Stress</button><button class="btn" id="hDict">Dictate</button><button class="btn ghost" id="hShadow">Shadow</button><button class="btn ghost" id="hGuide">Guide</button></div></div>
+    <div class="card hub"><div class="big">🤝</div><div><b>Address and people</b><div class="sub" style="margin:0">ты or вы, names and patronymics</div></div>
+      <div class="row"><button class="btn" id="hAddr">Practice</button><button class="btn ghost" id="hPeople">People</button></div></div>
     <div class="card hub"><div class="big">🎤</div><div><b>Free pronunciation check</b><div class="sub" style="margin:0">Random words from every unit</div></div>
       <div class="row"><button class="btn blue" id="hMix">Start</button></div></div>
   </div>
@@ -781,6 +865,9 @@ function viewHome(){
   $('#hQuiz').onclick=()=>alphaQuiz();
   $('#hSpeak').onclick=()=>alphaSpeak();
   $('#hBook').onclick=()=>go('book');
+  $('#hPairs').onclick=()=>pairsSession(); $('#hStress').onclick=stressSession; $('#hDict').onclick=dictSession;
+  $('#hShadow').onclick=()=>go('shadow'); $('#hGuide').onclick=()=>go('guide');
+  $('#hAddr').onclick=addressSession; $('#hPeople').onclick=()=>go('people');
   if($('#tdGo')){ $('#tdGo').onclick=()=>startReview(false); $('#tdMin').onclick=()=>startReview(true); }
   $('#hMix').onclick=()=>runSession({title:'Pronunciation',exercises:pick(allWords(),10).map(speakEx),onDone:()=>go('home')});
   const box=$('#units');
@@ -896,6 +983,159 @@ function startLesson(u){
   runSession({title:u.name,unitId:u.id,exercises:ex,onDone:()=>go('home')});
 }
 
+/* ============================ SOUND AND ADDRESS DRILLS ============================ */
+function pairsSession(group){
+  const pool=MINPAIRS.filter(x=>!group||x[4]===group), ex=[];
+  const pairs=pick(pool,Math.min(pool.length,10));
+  pairs.slice(0,6).forEach(pr=>{
+    const a=Math.random()<.5, tgt=a?[pr[0],pr[1]]:[pr[2],pr[3]], oth=a?[pr[2],pr[3]]:[pr[0],pr[1]];
+    ex.push({type:'choice',q:'Which word did you hear?',audio:tgt[0],autoplay:true,id:tgt[0],
+      options:[{label:tgt[0]+'  ·  '+tgt[1],ok:true},{label:oth[0]+'  ·  '+oth[1]}],answer:tgt[0]+' ('+tgt[1]+')'});
+  });
+  const tips={soft:'Hard or soft consonant',y:'Ы or И',voice:'Voiced or voiceless'};
+  pairs.slice(6).concat(pairs.slice(0,2)).slice(0,4).forEach(pr=>{
+    const a=Math.random()<.5; ex.push({type:'speak',ru:a?pr[0]:pr[2],tr:'',en:(a?pr[1]:pr[3])+'. Pair: '+(a?pr[2]:pr[0]),note:tips[pr[4]]});
+  });
+  runSession({title:'Minimal pairs',exercises:ex,onDone:()=>go('home')});
+}
+function stressWords(){
+  const seen=new Set(), out=[];
+  const add=(ru,en)=>{
+    if(!/^[а-я]+\+?[а-я]*$/i.test(plain(ru).length?ru.replace(/\+/g,''):'')) return;
+    const pl=plain(ru); if(!/^[а-я]+$/i.test(pl)||/ё/i.test(pl)) return;
+    const nv=[...pl.toLowerCase()].filter(c=>VOW.includes(c)).length;
+    if(nv<2||(ru.match(/\+/g)||[]).length!==1||seen.has(pl.toLowerCase())) return;
+    seen.add(pl.toLowerCase()); out.push({ru:ru.toLowerCase(),en:en||''});
+  };
+  UNITS.forEach(u=>u.words.forEach(w=>add(w.ru,w.en)));
+  NOTES.forEach(n=>n.ru.split(/\s+/).forEach(w=>add(w.replace(/[^а-яёА-ЯЁ+]/g,''),'')));
+  return out;
+}
+function stressSession(){
+  const ex=pick(stressWords(),10).map(w=>({type:'stress',ru:w.ru,en:w.en}));
+  runSession({title:'Stress tap',exercises:ex,onDone:()=>go('home')});
+}
+function dictSession(){
+  const started=NOTES.filter(n=>S.cards[n.id+'|listen']), pool=started.length>=5?started:NOTES.filter(n=>n.tier<=2&&n.ru.split(/\s+/).length<=7);
+  runSession({title:'Dictation',exercises:pick(pool,5).map(n=>({type:'dict',ru:n.ru,en:n.en})),onDone:()=>go('home')});
+}
+function addressSession(){
+  const ex=[];
+  pick(SCEN,4).forEach(sc=>{
+    ex.push({type:'choice',q:'Which do you use?',sub:sc[0],id:'ty-vy:'+sc[0].slice(0,20),options:[{label:'вы',ok:sc[1]==='вы'},{label:'ты',ok:sc[1]==='ты'}],answer:sc[1]+'. '+sc[2]});
+    const ph=pick(SCENPH,1)[0], good=sc[1]==='вы'?ph[0]:ph[1], bad=sc[1]==='вы'?ph[1]:ph[0];
+    ex.push({type:'choice',q:'Say "'+ph[2]+'" to this person',sub:sc[0],audio:good,speakOnPick:good,id:good,options:[{label:good,ok:true},{label:bad}],answer:good});
+  });
+  pick(peopleList(),3).forEach(x=>{
+    const who=(x.label||x.name)+(x.name&&x.label?' ('+x.name+')':'');
+    ex.push({type:'choice',q:'How do you address this person?',sub:who,id:'ty-vy:'+x.id,options:[{label:'вы',ok:x.form==='вы'},{label:'ты',ok:x.form==='ты'}],answer:x.form});
+    const nm=[x.name,x.patr].filter(Boolean).join(' ');
+    ex.push({type:'speak',ru:(x.form==='вы'?'Здра+вствуйте':'Приве+т')+(nm?', '+nm:'')+'!',tr:'',en:'Greet '+who,note:'Address'});
+  });
+  runSession({title:'ты or вы',exercises:ex,onDone:()=>go('home')});
+}
+
+/* ---------- shadowing ---------- */
+let SH={i:0,tok:0,url:null,rec:null};
+function viewShadow(){
+  const n=NOTES[SH.i]||NOTES[0], canRec=!!(navigator.mediaDevices&&window.MediaRecorder);
+  app.innerHTML=`<div id="shRoot"><div class="tabs"><button class="btn ghost sm" id="back">← Back</button></div>
+  <h1>Shadowing</h1>
+  <p class="sub">1. Listen with the text. 2. Speak along with the voice. 3. Speak it alone, then record yourself and compare. Wear headphones if you can.</p>
+  <div class="fld"><select id="shSel">${CATS.map(c=>`<optgroup label="${esc(c.name)}">${NOTES.map((x,i)=>x.cat===c.id?`<option value="${i}"${i===SH.i?' selected':''}>${esc(plain(x.ru))}</option>`:'').join('')}</optgroup>`).join('')}</select></div>
+  <div class="card" style="text-align:center"><div class="shbig">${rh(n.ru)}</div><div class="en">${esc(n.en)}</div>
+   <div class="pbar"><button class="btn" id="shN">🔊 Normal</button><button class="btn blue" id="shS">🐢 0.75x</button><button class="btn ghost" id="shL">🔁 Loop x3</button></div>
+   <div class="pbar"><button class="btn red" id="shR"${canRec?'':' disabled'}>⏺ Record</button><button class="btn ghost" id="shM" disabled>▶ Mine</button><button class="btn ghost" id="shAB" disabled>⇄ Compare</button></div>
+   <div class="status" id="shSt">${canRec?'Recordings stay on this device and are not saved.':'This browser cannot record audio. Listening and looping still work.'}</div></div></div>`;
+  const alive=()=>document.getElementById('shRoot'), st=t=>{ const e=$('#shSt'); if(e) e.textContent=t; };
+  const stop=()=>{ SH.tok++; stopAudio(); };
+  $('#back').onclick=()=>{ stop(); go('home'); };
+  $('#shSel').onchange=e=>{ stop(); SH.i=+e.target.value; viewShadow(); };
+  $('#shN').onclick=()=>{ stop(); say(n.ru); };
+  $('#shS').onclick=()=>{ stop(); say(n.ru,false,null,0.71); };
+  $('#shL').onclick=async()=>{
+    stop(); const my=SH.tok;
+    for(let k=1;k<=3&&my===SH.tok&&alive();k++){ st('Loop '+k+' of 3: speak along'); await sayP(n.ru,0.71); if(my!==SH.tok) return; await new Promise(r=>setTimeout(r,1200)); }
+    if(my===SH.tok&&alive()) st('Now say it once on your own, without the voice.');
+  };
+  const playMine=()=>new Promise(r=>{ if(!SH.url) return r(); const a=new Audio(SH.url); a.onended=a.onerror=r; a.play().catch(r); });
+  const gotRec=!!SH.url; if(gotRec){ $('#shM').disabled=false; $('#shAB').disabled=false; }
+  $('#shM').onclick=async()=>{ stop(); await playMine(); };
+  $('#shAB').onclick=async()=>{
+    stop(); const my=SH.tok;
+    for(let k=0;k<2&&my===SH.tok&&alive();k++){ st('Model'); await sayP(n.ru); if(my!==SH.tok) return; st('You'); await playMine(); if(my!==SH.tok) return; await new Promise(r=>setTimeout(r,600)); }
+    if(alive()) st('Compare the stress and the vowels first.');
+  };
+  $('#shR').onclick=async()=>{
+    const b=$('#shR');
+    if(SH.rec){ try{SH.rec.stop()}catch(e){} return; }
+    stop();
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mr=new MediaRecorder(stream), chunks=[]; SH.rec=mr;
+      mr.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+      mr.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop()); SH.rec=null; clearTimeout(mr._t);
+        if(SH.url) URL.revokeObjectURL(SH.url);
+        SH.url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/mp4'}));
+        logEvent({kind:'shadow',id:n.ru,ok:true});
+        if(alive()){ b.textContent='⏺ Record'; b.classList.remove('rec'); $('#shM').disabled=false; $('#shAB').disabled=false; st('Saved for this session. Tap Compare to hear model and you in turn.'); }
+      };
+      mr.start(); mr._t=setTimeout(()=>{ try{mr.stop()}catch(e){} },20000);
+      b.textContent='⏹ Stop'; b.classList.add('rec'); st('Recording. Say the phrase, then tap Stop.');
+    }catch(e){ SH.rec=null; st('Could not use the microphone. Check the browser permission.'); }
+  };
+}
+
+/* ---------- people and address ---------- */
+function viewPeople(editId){
+  const list=peopleList(), ed=list.find(x=>x.id===editId)||{};
+  app.innerHTML=`<div class="tabs"><button class="btn ghost sm" id="back">← Back</button></div>
+  <h1>Address and people</h1>
+  <p class="sub">Add the people you will talk to. Their names are stored only on your devices and in your private sync gist. They are never part of the public site.</p>
+  <div class="row" style="margin-bottom:12px"><button class="btn" id="pDrill">Practice ты or вы</button></div>
+  <div class="card list" id="pl">${list.length?list.map(x=>`<div class="li"><div style="flex:1;text-align:left"><b>${esc(x.label||'(no label)')}</b> <span class="tag">${x.form}</span><div class="ph">${esc([x.name,x.patr].filter(Boolean).join(' '))||'&nbsp;'}</div>${x.notes?`<div class="mut">${esc(x.notes)}</div>`:''}</div>
+    <div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-say="${x.id}" aria-label="Hear name">🔊</button><button class="btn ghost sm" data-ed="${x.id}">Edit</button><button class="btn ghost sm" data-del="${x.id}">✕</button></div></div>`).join(''):'<p class="mut">No one yet.</p>'}</div>
+  <h2>${ed.id?'Edit person':'Add a person'}</h2>
+  <div class="card">
+   <div class="fld"><label>Who is this</label><input id="pLabel" placeholder="Her mother" value="${esc(ed.label||'')}"></div>
+   <div class="fld"><label>First name (in Russian letters)</label><input id="pName" placeholder="Наталья" value="${esc(ed.name||'')}"></div>
+   <div class="fld"><label>Patronymic</label><input id="pPatr" placeholder="Ивановна" value="${esc(ed.patr||'')}"></div>
+   <div class="fld"><label>Suggest a patronymic from the father's first name (for the person's own patronymic)</label><div class="row" style="flex-wrap:nowrap"><input id="pFath" placeholder="Иван" style="flex:1"><select id="pSex"><option value="f">daughter (-овна)</option><option value="m">son (-ович)</option></select><button class="btn ghost sm" id="pSug">Suggest</button></div><div class="mut" id="pSugMsg">Suggestions follow the usual rules. Check the spelling with the family.</div></div>
+   <div class="fld"><label>Address with</label><select id="pForm"><option value="вы"${ed.form!=='ты'?' selected':''}>вы (formal)</option><option value="ты"${ed.form==='ты'?' selected':''}>ты (informal)</option></select></div>
+   <div class="fld"><label>Notes</label><textarea id="pNotes" rows="2">${esc(ed.notes||'')}</textarea></div>
+   <div class="row"><button class="btn" id="pSave">${ed.id?'Save':'Add'}</button>${ed.id?'<button class="btn ghost" id="pCancel">Cancel</button>':''}</div>
+  </div>`;
+  $('#back').onclick=()=>go('home');
+  $('#pDrill').onclick=addressSession;
+  $('#pSug').onclick=()=>{
+    const v=patroSuggest($('#pFath').value,$('#pSex').value==='f');
+    if(v){ $('#pPatr').value=v; $('#pSugMsg').textContent='Suggested: '+v; } else $('#pSugMsg').textContent='No rule for that name. Type the patronymic yourself.';
+  };
+  $('#pSave').onclick=()=>{
+    const o={id:ed.id||pid(),label:$('#pLabel').value.trim(),name:$('#pName').value.trim(),patr:$('#pPatr').value.trim(),form:$('#pForm').value,notes:$('#pNotes').value.trim(),u:Date.now()};
+    if(!o.label&&!o.name){ $('#pLabel').focus(); return; }
+    S.people=S.people.filter(x=>x.id!==o.id).concat([o]); save(); scheduleSync(); viewPeople();
+  };
+  if($('#pCancel')) $('#pCancel').onclick=()=>viewPeople();
+  app.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{ viewPeople(b.dataset.ed); window.scrollTo(0,document.body.scrollHeight); });
+  app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>{ const x=list.find(y=>y.id===b.dataset.say); say([x.name,x.patr].filter(Boolean).join(' ')); });
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const x=list.find(y=>y.id===b.dataset.del); if(!confirm('Remove '+(x.label||x.name)+'?')) return;
+    S.people=S.people.map(y=>y.id===x.id?{id:x.id,label:'',name:'',patr:'',form:'вы',notes:'',u:Date.now(),del:true}:y); save(); scheduleSync(); viewPeople();
+  });
+}
+
+/* ---------- sound guide ---------- */
+function viewGuide(){
+  const names={stress:['Stress tap',stressSession],pairs:['Minimal pairs',()=>pairsSession()],dictate:['Dictation',dictSession]};
+  app.innerHTML=`<div class="tabs"><button class="btn ghost sm" id="back">← Back</button></div>
+  <h1>Sound guide</h1><p class="sub">Seven things that decide how well you are understood, in order of importance. Fix the first three before worrying about the rest.</p>
+  ${GUIDE.map((g,i)=>`<div class="card gd"><h3>${i+1}. ${esc(g.t)}</h3><div>${esc(g.x)}</div><div class="eg">${rh(g.eg)}</div>${g.drill?`<button class="btn sm" data-d="${g.drill}">${names[g.drill][0]}</button>`:''}</div>`).join('')}`;
+  $('#back').onclick=()=>go('home');
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>names[b.dataset.d][1]());
+}
+
 /* ============================ PHRASEBOOK ============================ */
 function viewBook(catId){
   const cat=catId||CATS[0].id, list=NOTES.filter(n=>n.cat===cat);
@@ -934,7 +1174,7 @@ function viewStats(){
   ans.forEach(e=>{const k=today(new Date(e.t)); if(k in perDay) perDay[k]++});
   const mx=Math.max(1,...Object.values(perDay));
   const fmt=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  const label={choice:'Quiz',type:'Typing',speak:'Speaking',review:'Review',session:'Session finished'};
+  const label={choice:'Quiz',type:'Typing',speak:'Speaking',review:'Review',dict:'Dictation',stress:'Stress tap',shadow:'Shadowing',session:'Session finished'};
   const cs=Object.entries(S.cards).filter(([id])=>CARDIDX[id]).map(([,c])=>c), nowT=Date.now();
   const matureN=cs.filter(c=>c.stability>=21).length, dueNow=cs.filter(c=>c.due<=nowT).length;
   const fc=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i);const k=today(d);return {d,n:cs.filter(c=>{const dk=today(new Date(c.due));return i===0?dk<=k:dk===k}).length}});
@@ -1015,7 +1255,7 @@ function runSession({title,exercises,onDone,unitId}){
     stopAudio(); document.onkeydown=null; foot.className='foot'; foot.innerHTML='';
     const ex=queue.shift();
     if(!ex) return finish();
-    ({card:rCard,choice:rChoice,type:rType,speak:rSpeak,review:rReview}[ex.type])(ex);
+    ({card:rCard,choice:rChoice,type:rType,speak:rSpeak,review:rReview,stress:rStress,dict:rDict}[ex.type])(ex);
   }
 
   function finish(){
@@ -1071,6 +1311,37 @@ function runSession({title,exercises,onDone,unitId}){
     $('#ck').onclick=check;
     $('#sk').onclick=()=>{ty.inp.disabled=true;feedback(ex,false,ans)};
     ty.inp.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault();check()} };
+  }
+
+  /* --- stress tap --- */
+  function rStress(ex){
+    const pl=plain(ex.ru), vi=[...pl].map((c,i)=>VOW.includes(c.toLowerCase())?i:-1).filter(i=>i>=0);
+    const mk=ex.ru.indexOf('+'), sv=[...ex.ru.slice(0,mk)].filter(c=>c!=='+'&&VOW.includes(c.toLowerCase())).length-1;
+    stage.innerHTML=`<h2>Tap the stressed vowel</h2><div class="stw">${[...pl].map((c,i)=>vi.includes(i)?`<button class="vw" data-i="${vi.indexOf(i)}">${esc(c)}</button>`:`<span>${esc(c)}</span>`).join('')}</div>${ex.en?`<div class="en">${esc(ex.en)}</div>`:''}`;
+    foot.innerHTML=`<div class="footrow"><span class="mut">Not sure? Guess, then listen.</span></div>`;
+    const btns=[...stage.querySelectorAll('.vw')];
+    btns.forEach((b,k)=>b.onclick=()=>{
+      btns.forEach(x=>x.disabled=true);
+      b.classList.add(k===sv?'good':'bad'); btns[sv].classList.add('good');
+      say(ex.ru);
+      feedback(ex,k===sv,'<b>'+rh(ex.ru)+'</b>');
+    });
+  }
+
+  /* --- dictation --- */
+  function rDict(ex){
+    stage.innerHTML=`<h2>Listen and type what you hear</h2>${audioRow()}<div class="mut">Mind the endings.</div><div id="ty"></div>`;
+    bindAudio(stage,ex.ru); setTimeout(()=>say(ex.ru),250);
+    const ty=mountTyper($('#ty'),'Type in Russian');
+    foot.innerHTML=`<div class="footrow"><button class="link" id="sk">Show answer</button><button class="btn" id="ck">Check</button></div>`;
+    const finish=(v)=>{
+      ty.inp.disabled=true;
+      const d=dictDiff(v,ex.ru);
+      feedback(ex,d.ok,`<div>${d.html}</div>${d.notes}<div class="en" style="margin-top:6px">${esc(ex.en)}</div>`);
+    };
+    $('#ck').onclick=()=>{ const v=ty.val(); if(v.trim()) finish(v); };
+    $('#sk').onclick=()=>finish('');
+    ty.inp.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault(); const v=ty.val(); if(v.trim()) finish(v);} };
   }
 
   /* --- spaced-repetition review card --- */
