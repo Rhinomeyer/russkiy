@@ -77,9 +77,14 @@ async def main():
                     await asyncio.sleep(2 * (attempt + 1))
             failed.append((t['text'], str(err))); return None
 
+    def save():
+        json.dump(man, open(mpath, 'w', encoding='utf-8'), ensure_ascii=False, indent=0, sort_keys=True)
+
     async def both(t):
         n, s = await asyncio.gather(one(t, False), one(t, True))
-        if n: man[t['key']] = {'n': n, **({'s': s} if s else {})}
+        if n:
+            man[t['key']] = {'n': n, **({'s': s} if s else {})}
+            if len(man) % 40 == 0: save()
     await asyncio.gather(*[both(t) for t in texts])
     json.dump(man, open(mpath, 'w', encoding='utf-8'), ensure_ascii=False, indent=0, sort_keys=True)
     print(f'{len(man)} entries in manifest, {done} new files, {len(failed)} failed')
