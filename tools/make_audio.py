@@ -29,7 +29,8 @@ def fname(key, slow, ext):
 
 async def edge(text, path, voice, rate):
     import edge_tts
-    await edge_tts.Communicate(text, voice, rate=rate).save(path)
+    proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy') or None   # needed behind a proxy, ignored otherwise
+    await edge_tts.Communicate(text, voice, rate=rate, proxy=proxy).save(path)
 
 
 def fake(text, path, *_):
@@ -45,7 +46,7 @@ async def main():
     ap.add_argument('--voice', default='ru-RU-SvetlanaNeural', help='or ru-RU-DmitryNeural')
     ap.add_argument('--slow-rate', default='-35%')
     ap.add_argument('--engine', choices=['edge', 'fake'], default='edge')
-    ap.add_argument('--jobs', type=int, default=4)
+    ap.add_argument('--jobs', type=int, default=2)
     ap.add_argument('--texts', default=os.path.join(ROOT, 'tools', 'texts.json'))
     ap.add_argument('--limit', type=int, default=0)
     a = ap.parse_args()
@@ -63,7 +64,7 @@ async def main():
         f = fname(t['key'], slow, ext); p = os.path.join(OUT, f)
         if os.path.exists(p) and os.path.getsize(p) > 0: return f
         async with sem:
-            for attempt in range(3):
+            for attempt in range(5):
                 try:
                     if a.engine == 'fake': fake(plain(t['text']), p)
                     else: await edge(plain(t['text']), p, a.voice, a.slow_rate if slow else '+0%')
@@ -71,7 +72,9 @@ async def main():
                     if done % 25 == 0: print(done, 'files made...', flush=True)
                     return f
                 except Exception as e:
-                    err = e; await asyncio.sleep(1.5 * (attempt + 1))
+                    err = e
+                    if os.path.exists(p) and os.path.getsize(p) == 0: os.remove(p)
+                    await asyncio.sleep(2 * (attempt + 1))
             failed.append((t['text'], str(err))); return None
 
     for t in texts:

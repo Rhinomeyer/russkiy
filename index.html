@@ -144,6 +144,15 @@ select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100
 .mic.small{width:64px;height:64px;font-size:26px;margin:10px auto 4px}
 .tp{min-height:20px;margin-top:4px}
 .words.sm span{font-size:18px;padding:1px 7px}
+.hscroll{overflow-x:auto;padding-bottom:6px;margin:10px 0 4px}
+.hmon{display:flex;gap:3px;margin-left:30px;font-size:11px;color:var(--mute);height:14px;white-space:nowrap}
+.hbody{display:flex;gap:3px}
+.hlab{display:grid;grid-template-rows:repeat(7,14px);gap:3px;width:27px;flex:none;font-size:10px;color:var(--mute);line-height:14px;position:sticky;left:0;background:var(--card);z-index:1}
+.hcol{display:grid;grid-template-rows:repeat(7,14px);gap:3px}
+.hc{display:block;width:14px;height:14px;border-radius:3px;background:var(--green)}
+.hc.z{background:#e7e2d4;opacity:1}.hc.fut{background:transparent}.hc.now{outline:2px solid var(--ink);outline-offset:-1px}
+.hleg{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin:4px 0}
+.bars.hours{height:90px;gap:2px}.bars.hours div{font-size:10px}
 .stw{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:18px 0;font-size:40px;font-weight:800}
 .stw span{padding:4px 2px}
 .stw .vw{font:inherit;border:2px dashed var(--line);border-radius:12px;background:var(--card);padding:4px 10px;min-width:44px;min-height:56px;color:var(--ink)}
@@ -173,7 +182,7 @@ button,.tile,.opt{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 select,input{font-size:16px}
 .kb.grid11{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;max-width:560px}
 .kb.grid11 button{min-width:0;padding:10px 0;font-size:18px}
-.kb.grid11 .w7{grid-column:span 7}.kb.grid11 .w4{grid-column:span 4}
+.kb.grid11 .w7{grid-column:span 7}.kb.grid11 .w4{grid-column:span 4}.kb.grid11 .w5{grid-column:span 5}.kb.grid11 .w6{grid-column:span 6}.kb.grid11 #shf.on{background:var(--blue);color:#fff}
 @media (hover:none){.opt:hover{background:var(--card)}.tile:hover{border-color:var(--line)}}
 @media (max-width:560px){
   header.top{gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
@@ -339,7 +348,7 @@ function paintStats(){
 
 /* ============================ ACTIVITY LOG ============================ */
 function trimLog(log){
-  const non=log.filter(e=>e.kind!=='session');
+  const non=log.filter(e=>e.kind!=='session'&&e.kind!=='shadow'&&e.kind!=='output');
   if(non.length<=3000) return log;
   const drop=new Set(non.slice(0,non.length-3000));
   return log.filter(e=>!drop.has(e));
@@ -727,12 +736,16 @@ const KB='йцукенгшщзхъфывапролджэячсмитьбюё'.sp
 function mountTyper(host,placeholder){
   host.innerHTML=`<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${placeholder}"${TOUCH?' inputmode="none"':''}>
     <div class="tp mut" id="tp"></div>
-    <div class="kb grid11">${KB.map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button class="w7" data-k=" ">space</button><button class="w4" data-k="⌫">⌫</button></div>${TOUCH?'<button class="link" id="sysk">Use my phone keyboard instead</button>':''}`;
-  const inp=$('#ans',host), tp=$('#tp',host), isLat=()=>/[a-z'"]/i.test(inp.value);
+    <div class="kb grid11">${KB.map(k=>`<button data-k="${k}" class="lt">${k}</button>`).join('')}${['-',',','.','?','!',"'"].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button data-k="\u0301" aria-label="Stress mark">◌́</button><button class="w4" id="shf" aria-label="Capital letter">⇧</button><button class="w5" data-k=" ">space</button><button class="w6" data-k="⌫">⌫</button></div>${TOUCH?'<button class="link" id="sysk">Use my phone keyboard instead</button>':''}`;
+  const inp=$('#ans',host), tp=$('#tp',host), isLat=()=>/[a-z]/i.test(inp.value);
   const prev=()=>{ tp.textContent=isLat()?'→ '+translit(inp.value):''; };
   inp.oninput=prev;
+  let shift=false; const sf=$('#shf',host);
+  sf.onclick=()=>{ shift=!shift; sf.classList.toggle('on',shift); };
   host.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
-    if(b.dataset.k==='⌫') inp.value=inp.value.slice(0,-1); else inp.value+=b.dataset.k;
+    const k=b.dataset.k;
+    if(k==='⌫') inp.value=inp.value.slice(0,-1);
+    else { inp.value+=(shift&&b.classList.contains('lt'))?k.toUpperCase():k; if(shift&&b.classList.contains('lt')){ shift=false; sf.classList.remove('on'); } }
     prev(); if(!TOUCH) inp.focus();
   });
   if(TOUCH) $('#sysk',host).onclick=()=>{ inp.inputMode='text'; inp.focus(); }; else inp.focus();
@@ -886,7 +899,7 @@ const R=f=>()=>{BACK='routine';f()};
 function go(view,arg){
   if(view!=='routine') BACK='home';
   currentView=view; stopAudio(); document.onkeydown=null; window.scrollTo(0,0); paintStats();
-  ({home:viewHome,alpha:viewAlpha,stats:viewStats,book:viewBook,shadow:viewShadow,people:viewPeople,guide:viewGuide,routine:viewRoutine,plan:viewPlan,mine:viewMine,output:viewOutput,report:viewReport}[view])(arg);
+  ({home:viewHome,alpha:viewAlpha,stats:viewStats,book:viewBook,shadow:viewShadow,people:viewPeople,guide:viewGuide,activity:viewActivity,routine:viewRoutine,plan:viewPlan,mine:viewMine,output:viewOutput,report:viewReport}[view])(arg);
 }
 $('#logo').onclick=()=>go('home');
 $('#btnStats').onclick=()=>go('stats');
@@ -1017,9 +1030,9 @@ function alphaQuiz(pool,n){
     }else{ // hear a word, pick its first letter
       const pool=LETTERS.filter(x=>!'ЪЬЫ'.includes(x.ch));
       const L2=pool.includes(l)?l:pick(pool,1)[0];
-      qs.push({type:'choice',q:'Which letter does this word start with?',audio:L2.word,autoplay:true,big:L2.word,sub:L2.wen,letterOpts:true,
+      qs.push({type:'choice',q:'Listen. Which letter does the word start with?',audio:L2.word,autoplay:true,speakOnPick:L2.word,letterOpts:true,
         options:shuffle([{label:L2.ch+L2.ch.toLowerCase(),ok:true},...pick(pool.filter(x=>x!==L2),3).map(x=>({label:x.ch+x.ch.toLowerCase()}))]),
-        answer:L2.ch+L2.ch.toLowerCase(),mark:L2.ch});
+        answer:L2.ch+L2.ch.toLowerCase()+' (as in '+L2.word+', '+L2.wen+')',mark:L2.ch});
     }
   });
   runSession({title:'Alphabet quiz',exercises:qs,onDone:()=>go(BACK==='routine'?'routine':'alpha')});
@@ -1243,8 +1256,8 @@ const sesToday=titles=>S.log.some(e=>e.kind==='session'&&titles.includes(e.id)&&
 function routineBlocks(){
   const di=dayInfo(), wd=new Date().getDay(), foc=focusTable(di.day,di.phase)[Math.min(Math.max(wd,1),5)-1];
   return [
-   {n:1,min:8,t:'Review',x:'Spaced review of your phrase cards.',done:evToday('review'),go:()=>startReview(false)},
-   {n:2,min:5,t:'Listen and type',x:'Listen to each phrase twice, then type it. Two phrases.',done:evToday('dict'),go:()=>dictSession(2)},
+   {n:1,min:8,t:'Review',x:'Spaced review of your phrase cards.',done:sesToday(['Review','Minimum day']),go:()=>startReview(false)},
+   {n:2,min:5,t:'Listen and type',x:'Listen to each phrase twice, then type it. Two phrases.',done:sesToday(['Dictation']),go:()=>dictSession(2)},
    {n:3,min:5,t:'Shadowing',x:'Speak along with 3 to 5 phrases, then record one take.',done:evToday('shadow'),go:()=>go('shadow')},
    {n:4,min:5,t:'Focus drill: '+foc.t,x:'This is the drill for today.',done:sesToday(foc.titles),go:foc.f},
    {n:5,min:2,t:'Speaking prompt',x:'Answer one question aloud and check it.',done:evToday('output'),go:()=>go('output')}
@@ -1263,7 +1276,7 @@ function viewRoutine(){
   const di=dayInfo(), wd=new Date().getDay(), blocks=routineBlocks(), doneN=blocks.filter(b=>b.done).length, tc=wd===6?topicCard():null;
   const week=[1,2,3,4,5].map(d=>{ const f=focusTable(di.day,di.phase)[d-1]; return `<div class="li"><span>${WD[d]}</span><b>${esc(f.t)}</b></div>`; }).join('')+
     `<div class="li"><span>Saturday</span><b>Family call and mining</b></div><div class="li"><span>Sunday</span><b>Relaxed listening</b></div>`;
-  app.innerHTML=`<div class="tabs"><button class="btn ghost sm" id="back">← Back</button><button class="btn ghost sm" id="pl">90-day plan</button><button class="btn ghost sm" id="rp">Weekly report</button></div>
+  app.innerHTML=`<div class="tabs"><button class="btn ghost sm" id="back">← Back</button><button class="btn ghost sm" id="pl">90-day plan</button><button class="btn ghost sm" id="rp">Weekly report</button><button class="btn ghost sm" id="cal">Calendars</button></div>
   <h1>Today's routine</h1>
   <p class="sub">Day ${di.day}, phase ${di.phase} of 3. ${WD[wd]}.</p>
   ${wd===0?`<div class="card"><b>Relaxed listening, 20 to 30 minutes</b><p class="mut">No studying today. Put on a cartoon such as Маша и Медведь, a podcast or a family video and let it run. Do not look anything up.</p></div>`:
@@ -1275,7 +1288,7 @@ function viewRoutine(){
      <p class="mut">Low on time? The 10-minute minimum (review plus 2 minutes of shadowing) counts. Doing something every day matters more than doing all of it.</p><button class="btn blue sm" id="min">10-minute minimum</button></div>
     ${blocks.map(b=>`<div class="card unit"><div class="ico">${b.done?'✅':b.n}</div><div class="meta"><b>${esc(b.t)}</b><small>${b.min} min. ${esc(b.x)}</small></div><div class="row"><button class="btn${b.done?' ghost':''}" data-b="${b.n-1}">${b.done?'Again':'Start'}</button></div></div>`).join('')}`}
   <h2>This week</h2><div class="card list">${week}</div>`;
-  $('#back').onclick=()=>go('home'); $('#pl').onclick=()=>go('plan'); $('#rp').onclick=()=>go('report');
+  $('#back').onclick=()=>go('home'); $('#pl').onclick=()=>go('plan'); $('#rp').onclick=()=>go('report'); $('#cal').onclick=()=>go('activity');
   if($('#min')) $('#min').onclick=()=>startReview(true);
   if($('#goMine')) $('#goMine').onclick=()=>go('mine');
   app.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ BACK='routine'; blocks[+b.dataset.b].go(); if(currentView==='shadow'||currentView==='output') BACK='routine'; });
@@ -1321,6 +1334,82 @@ function viewReport(){
   $('#back').onclick=()=>back();
   $('#cp').onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{ $('#cp').textContent='Copied'; },()=>{ prompt('Copy this report',txt); }); };
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>say(tc.phrases[+b.dataset.t].ru));
+}
+
+/* ---------- activity calendars ---------- */
+const ACT={range:26};
+const FOCUS_TITLES=new Set(['Alphabet quiz','Minimal pairs','Stress tap','ты or вы','Aspect','Motion verbs','Case endings',...Object.values(CASENAMES)]);
+function dayData(){
+  const xp={}, sess={}, hours=new Array(24).fill(0), bl={}, add=(d,b)=>{ (bl[d]=bl[d]||new Set()).add(b); };
+  for(const e of S.log){
+    const d=today(new Date(e.t));
+    if(e.kind==='session'){
+      xp[d]=(xp[d]||0)+(e.xp||0); sess[d]=(sess[d]||0)+1; hours[new Date(e.t).getHours()]++;
+      if(e.id==='Review'||e.id==='Minimum day') add(d,1); else if(e.id==='Dictation') add(d,2); else if(FOCUS_TITLES.has(e.id)) add(d,4);
+    } else if(e.kind==='shadow') add(d,3); else if(e.kind==='output') add(d,5);
+  }
+  const blocks={}; Object.keys(bl).forEach(k=>blocks[k]=bl[k].size);
+  return {xp,sess,blocks,hours};
+}
+const dayKeys=(from,to)=>{ const a=[],d=new Date(from); d.setHours(12,0,0,0); const end=new Date(to); end.setHours(12,0,0,0); while(d<=end){ a.push(today(d)); d.setDate(d.getDate()+1); } return a; };
+function runs(keys,has){   // longest run and the run that is still alive today
+  let best=0,cur=0; keys.forEach(k=>{ if(has(k)){ cur++; best=Math.max(best,cur); } else cur=0; });
+  let live=0; for(let i=keys.length-1;i>=0;i--){ if(has(keys[i])) live++; else if(i===keys.length-1) continue; else break; }
+  return {best,live};
+}
+function heatmap(id,valueOf,opac,tip,weeks){
+  const end=new Date(); end.setHours(12,0,0,0);
+  const mondayOffset=(end.getDay()+6)%7, start=new Date(end); start.setDate(start.getDate()-mondayOffset-(weeks-1)*7);
+  const cols=[]; let lastMonth=-1, months='';
+  for(let w=0;w<weeks;w++){
+    let col='';
+    const first=new Date(start); first.setDate(first.getDate()+w*7);
+    const m=first.getMonth(); months+=`<span style="width:14px;flex:none">${m!==lastMonth&&first.getDate()<=7+0?first.toLocaleDateString([],{month:'short'}):''}</span>`; if(first.getDate()<=7) lastMonth=m;
+    for(let r=0;r<7;r++){
+      const d=new Date(start); d.setDate(d.getDate()+w*7+r); const k=today(d);
+      if(d>end){ col+='<i class="hc fut"></i>'; continue; }
+      const v=valueOf(k), o=opac(v);
+      col+=`<i class="hc${v?'':' z'}${k===today()?' now':''}" data-k="${k}" style="${v?'opacity:'+o.toFixed(2):''}" title="${esc(tip(k,v))}"></i>`;
+    }
+    cols.push(`<div class="hcol">${col}</div>`);
+  }
+  return `<div class="hscroll" id="${id}"><div class="hmon">${months}</div><div class="hbody"><div class="hlab"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>${cols.join('')}</div></div>`;
+}
+function viewActivity(){
+  const D=dayData(), wk=ACT.range, since=new Date(); since.setDate(since.getDate()-wk*7);
+  const allKeys=Object.keys(Object.assign({},D.xp,D.blocks)).sort(), first=allKeys[0];
+  const keys=first?dayKeys(first,new Date()):[today()];
+  const inRange=k=>new Date(k+'T12:00:00')>=since;
+  const rk=keys.filter(inRange);
+  const nz=Object.values(D.xp).filter(v=>v>0).sort((a,b)=>a-b), ref=Math.max(1,nz.length?nz[Math.floor((nz.length-1)*0.9)]:1);
+  const fmt=k=>new Date(k+'T12:00:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  // routine
+  const hasB=k=>(D.blocks[k]||0)>=1, bs=runs(keys,hasB), actB=rk.filter(hasB), full=rk.filter(k=>(D.blocks[k]||0)>=5).length;
+  const avgB=actB.length?(actB.reduce((a,k)=>a+D.blocks[k],0)/actB.length):0;
+  const consist=rk.length?Math.round(actB.length/rk.length*100):0;
+  // practice
+  const hasX=k=>(D.sess[k]||0)>=1, xs=runs(keys,hasX), actX=rk.filter(hasX), xpR=rk.reduce((a,k)=>a+(D.xp[k]||0),0);
+  const bestK=rk.slice().sort((a,b)=>(D.xp[b]||0)-(D.xp[a]||0))[0], bestXP=bestK?(D.xp[bestK]||0):0;
+  const wdXP=[0,0,0,0,0,0,0], wdN=[0,0,0,0,0,0,0]; rk.forEach(k=>{ const w=(new Date(k+'T12:00:00').getDay()+6)%7; wdXP[w]+=(D.xp[k]||0); wdN[w]++; });
+  const wdAvg=wdXP.map((v,i)=>wdN[i]?v/wdN[i]:0), wmx=Math.max(1,...wdAvg), hmx=Math.max(1,...D.hours);
+  const row=(a,b)=>`<div class="li"><span>${a}</span><b>${b}</b></div>`;
+  app.innerHTML=`<div class="tabs"><button class="btn ghost sm" id="back">← Back</button></div>
+  <h1>Calendars</h1><p class="sub">Darker means more. Tap a square for its day.</p>
+  <div class="chips">${[[13,'3 months'],[26,'6 months'],[52,'Year']].map(r=>`<button class="chip${wk===r[0]?' on':''}" data-r="${r[0]}">${r[1]}</button>`).join('')}</div>
+  <div class="card"><b>Daily routine</b><div class="mut">Blocks finished out of 5. One block is light, all five is solid. Abandoned sessions do not count.</div>
+   ${heatmap('hm1',k=>D.blocks[k]||0,v=>v/5,(k,v)=>fmt(k)+': '+v+' of 5 blocks',wk)}
+   <div class="hleg"><span>0</span>${[1,2,3,4,5].map(n=>`<i class="hc" style="opacity:${n/5}"></i>`).join('')}<span>5</span></div><div class="mut" id="hd1">&nbsp;</div></div>
+  <div class="card list" style="margin-top:10px">${row('Days with at least one block',actB.length+' of '+rk.length)}${row('Days with all 5',full)}${row('Average blocks on an active day',avgB.toFixed(1))}${row('Consistency',consist+'%')}${row('Current streak',bs.live+(bs.live===1?' day':' days'))}${row('Longest streak',bs.best+(bs.best===1?' day':' days'))}</div>
+  <div class="card" style="margin-top:14px"><b>Practice (XP)</b><div class="mut">XP earned each day, compared with your busier days. The darkest squares are at or above your 90th percentile day (${ref} XP).</div>
+   ${heatmap('hm2',k=>D.xp[k]||0,v=>Math.min(1,Math.max(0.15,v/ref)),(k,v)=>fmt(k)+': '+v+' XP',wk)}
+   <div class="hleg"><span>less</span>${[.15,.35,.55,.8,1].map(n=>`<i class="hc" style="opacity:${n}"></i>`).join('')}<span>more</span></div><div class="mut" id="hd2">&nbsp;</div></div>
+  <div class="card list" style="margin-top:10px">${row('XP in this period',xpR)}${row('Days you practised',actX.length+' of '+rk.length)}${row('Average XP on an active day',actX.length?Math.round(xpR/actX.length):0)}${row('Best day',bestXP?bestXP+' XP, '+fmt(bestK):'none yet')}${row('Current streak',xs.live+(xs.live===1?' day':' days'))}${row('Longest streak',xs.best+(xs.best===1?' day':' days'))}${row('Sessions finished (all time)',Object.values(D.sess).reduce((a,b)=>a+b,0))}</div>
+  <h2>Average XP by weekday</h2><div class="card"><div class="bars">${wdAvg.map((v,i)=>`<div><i style="height:${Math.round(v/wmx*80)}px"></i>${Math.round(v)}<br>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</div>`).join('')}</div></div>
+  <h2>When you practise</h2><div class="card"><div class="mut">Sessions finished by hour of the day.</div><div class="bars hours">${D.hours.map((v,i)=>`<div><i style="height:${Math.round(v/hmx*70)}px"></i>${i%3===0?i:''}</div>`).join('')}</div></div>`;
+  $('#back').onclick=()=>go('stats');
+  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ ACT.range=+b.dataset.r; viewActivity(); });
+  [['hm1','hd1'],['hm2','hd2']].forEach(([h,d])=>{ const el=document.getElementById(h); el.scrollLeft=el.scrollWidth;
+    el.querySelectorAll('.hc[data-k]').forEach(c=>c.onclick=()=>{ document.getElementById(d).textContent=c.title; }); });
 }
 
 /* ---------- speaking prompts ---------- */
@@ -1446,7 +1535,7 @@ function viewStats(){
   const fmx=Math.max(1,...fc.map(f=>f.n));
   const recent=L.filter(e=>e.kind!=='card').slice(-15).reverse();
   app.innerHTML=`
-  <div class="tabs"><button class="btn ghost sm" id="back">← Back</button></div>
+  <div class="tabs"><button class="btn ghost sm" id="back">← Back</button><button class="btn ghost sm" id="cal">Calendars</button></div>
   <h1>Your progress</h1>
   <p class="sub">Every answer and speaking attempt is saved on this device.</p>
   <div class="sums left"><div><b>${ans.length}</b>Answers</div><div><b>${ans.length?Math.round(okc/ans.length*100):0}%</b>Accuracy</div>
@@ -1464,7 +1553,7 @@ function viewStats(){
   <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><b>Sync</b><br><span class="mut" id="syncTxt">${SYNC.token?esc(syncStatusText()):'Not set up on this device.'}</span></div><button class="btn sm ${SYNC.token?'blue':''}" id="syncBtn">${SYNC.token?'Sync now':'Set up'}</button></div></div>
   <div class="card"><b>Backup</b><p class="sub" style="margin:4px 0 10px">Progress lives in this browser only. Export a file to move it to another device, then import it there.</p>
     <div class="row"><button class="btn blue sm" id="ex">Export backup</button><button class="btn ghost sm" id="im">Import backup</button><input type="file" id="fi" accept="application/json" style="display:none"></div></div>`;
-  $('#back').onclick=()=>go('home'); $('#pw').onclick=practiceWeak;
+  $('#back').onclick=()=>go('home'); $('#pw').onclick=practiceWeak; $('#cal').onclick=()=>go('activity');
   $('#syncBtn').onclick=async()=>{
     if(!SYNC.token){ $('#btnSet').click(); return; }
     $('#syncBtn').disabled=true; $('#syncTxt').textContent='Syncing...'; await syncNow(); go('stats');

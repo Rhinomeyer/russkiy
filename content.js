@@ -185,7 +185,7 @@ const CASEDRILL=[
  ['num','У неё три сестры+.','She has three sisters.','сестры+','2, 3 and 4 take the genitive singular.'],
  ['num','У меня+ пять сестёр.','I have five sisters.','сестёр','5 and up take the genitive plural.'],
  ['num','У них шесть дете+й.','They have six children.','дете+й','5 and up take the genitive plural.'],
- ['dat','Я да+ю кни+гу ма+ме.','I give the book to Mom.','ма+ме','Dative means "to someone": -а becomes -е.'],
+ ['dat','Я даю+ кни+гу ма+ме.','I give the book to Mom.','ма+ме','Dative means "to someone": -а becomes -е.'],
  ['dat','Я звоню+ бра+ту.','I am calling my brother.','бра+ту','Dative: masculine adds -у.'],
  ['dat','Я пишу+ сестре+.','I am writing to my sister.','сестре+','Dative: -а becomes -е.'],
  ['dat','Он помога+ет отцу+.','He helps his father.','отцу+','Помога+ть takes the dative.'],
