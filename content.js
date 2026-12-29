@@ -12,7 +12,8 @@ const CATS=[
  {id:'people',name:'Talking about people',icon:'🗣️'},
  {id:'holiday',name:'Holidays and wishes',icon:'🎉'},
  {id:'daily',name:'Daily life',icon:'🏠'},
- {id:'past',name:'Past, future and numbers',icon:'🕐'}
+ {id:'past',name:'Past, future and numbers',icon:'🕐'},
+ {id:'mined',name:'My phrases',icon:'📝'}
 ];
 
 // [category, tier (1 = family-critical, 2 = common, 3 = later), Russian, English, {note, cloze, hint}]
@@ -159,4 +160,97 @@ const GUIDE=[
  {t:'The letter Р',x:'A tapped r is understood fine, and a full trill is a bonus. Do not let the r vanish after a vowel. Cue: build it from the quick tap in American "butter" or "ladder".',eg:'уда+р. го+рка. ры+ба.',drill:''},
  {t:'Clusters and devoicing',x:'Voiced consonants turn voiceless at the end of a word and next to voiceless ones. A preposition sounds like the first syllable of the next word. Some letters are silent in common words.',eg:'хлеб sounds like "khlep". в Москве+ sounds like "fmaskvye". In здра+вствуйте the first в is silent.',drill:'dictate'},
  {t:'No puff on П, Т, К',x:'English adds a small burst of air to these. Russian does not. Hold a finger in front of your mouth: it should not feel a puff. This matters less than the first three.',eg:'па+па. тот. ко+т.',drill:''}
+];
+
+
+/* Case-ending cloze. [case, sentence, English, answer, why]. Stress marks are hand-written and unverified. */
+const CASEDRILL=[
+ ['prep','Мы в рестора+не.','We are in the restaurant.','рестора+не','Prepositional: "in" or "at" takes -е.'],
+ ['prep','Кни+га лежи+т на столе+.','The book is lying on the table.','столе+','Prepositional after на.'],
+ ['prep','Мы говори+м о семье+.','We are talking about the family.','семье+','Prepositional after о (about).'],
+ ['prep','Она+ рабо+тает в шко+ле.','She works at a school.','шко+ле','Prepositional: feminine -а becomes -е.'],
+ ['prep','Он живёт в большо+м го+роде.','He lives in a big city.','го+роде','Prepositional: masculine adds -е.'],
+ ['acc','Я люблю+ ма+му.','I love Mom.','ма+му','Accusative: feminine -а becomes -у.'],
+ ['acc','Я чита+ю кни+гу.','I am reading a book.','кни+гу','Accusative: feminine -а becomes -у.'],
+ ['acc','Мы покупа+ем во+ду.','We are buying water.','во+ду','Accusative: feminine -а becomes -у.'],
+ ['acc','Он ви+дит соба+ку.','He sees a dog.','соба+ку','Accusative: feminine -а becomes -у.'],
+ ['acc','Я зна+ю э+ту де+вушку.','I know this girl.','де+вушку','Accusative: feminine -а becomes -у, and э+та becomes э+ту.'],
+ ['gen','У меня+ нет вре+мени.','I have no time.','вре+мени','Genitive after нет.'],
+ ['gen','У нас нет хле+ба.','We have no bread.','хле+ба','Genitive after нет: masculine adds -а.'],
+ ['gen','Э+то кни+га бра+та.','This is my brother\'s book.','бра+та','Genitive shows possession: "of the brother".'],
+ ['gen','У неё нет сестры+.','She has no sister.','сестры+','Genitive after нет: -а becomes -ы.'],
+ ['gen','Буты+лка вина+.','A bottle of wine.','вина+','Genitive of quantity: "a bottle of".'],
+ ['gen','У меня+ нет бра+та.','I have no brother.','бра+та','"I have no" is у меня+ нет plus the genitive.'],
+ ['num','У меня+ два бра+та.','I have two brothers.','бра+та','2, 3 and 4 take the genitive singular.'],
+ ['num','У неё три сестры+.','She has three sisters.','сестры+','2, 3 and 4 take the genitive singular.'],
+ ['num','У меня+ пять сестёр.','I have five sisters.','сестёр','5 and up take the genitive plural.'],
+ ['num','У них шесть дете+й.','They have six children.','дете+й','5 and up take the genitive plural.'],
+ ['dat','Я да+ю кни+гу ма+ме.','I give the book to Mom.','ма+ме','Dative means "to someone": -а becomes -е.'],
+ ['dat','Я звоню+ бра+ту.','I am calling my brother.','бра+ту','Dative: masculine adds -у.'],
+ ['dat','Я пишу+ сестре+.','I am writing to my sister.','сестре+','Dative: -а becomes -е.'],
+ ['dat','Он помога+ет отцу+.','He helps his father.','отцу+','Помога+ть takes the dative.'],
+ ['dat','Ско+лько тебе+ лет?','How old are you?','тебе+','Age uses the dative: literally "to you how many years".'],
+ ['ins','Я пью чай с са+харом.','I drink tea with sugar.','са+харом','Instrumental after с (with): masculine adds -ом.'],
+ ['ins','Мы идём с ма+мой.','We are going with Mom.','ма+мой','Instrumental: -а becomes -ой.'],
+ ['ins','Он рабо+тает врачо+м.','He works as a doctor.','врачо+м','Instrumental for "as" a job.'],
+ ['ins','Я говорю+ с бра+том.','I am talking with my brother.','бра+том','Instrumental: masculine adds -ом.'],
+ ['ins','Мы пьём ко+фе с молоко+м.','We drink coffee with milk.','молоко+м','Instrumental: neuter -о becomes -ом.']
+];
+
+/* Aspect pairs. [sentence with ___, imperfective, perfective, answer ('imp' or 'perf'), English, why] */
+const ASPECT=[
+ ['Вчера+ я весь ве+чер ___ кни+гу.','чита+л','прочита+л','imp','Yesterday I read a book all evening.','Imperfective: a process, "all evening".'],
+ ['Вчера+ я ___ кни+гу и лёг спать.','чита+л','прочита+л','perf','Yesterday I read a book and went to bed.','Perfective: finished, one result.'],
+ ['Я ка+ждый день ___ с ма+мой по телефо+ну.','говорю+','скажу+','imp','I talk with Mom on the phone every day.','Imperfective: a habit, "every day".'],
+ ['Он наконе+ц ___ мне пра+вду.','говори+л','сказа+л','perf','At last he told me the truth.','Perfective: one completed act, "at last".'],
+ ['Что ты ___ вчера+ ве+чером?','де+лал','сде+лал','imp','What were you doing yesterday evening?','Imperfective: asks about the process.'],
+ ['Я уже+ ___ хлеб.','покупа+л','купи+л','perf','I have already bought bread.','Perfective: result achieved, "already".'],
+ ['Я ча+сто ___ хлеб в э+том магази+не.','покупа+л','купи+л','imp','I often bought bread in this shop.','Imperfective: repeated, "often".'],
+ ['Вчера+ я ___ письмо+ три часа+.','писа+л','написа+л','imp','Yesterday I wrote a letter for three hours.','Imperfective: duration.'],
+ ['Я ___ письмо+ и отпра+вил его+.','писа+л','написа+л','perf','I wrote the letter and sent it.','Perfective: completed, then the next step.']
+];
+
+/* Motion verbs. [sentence, option A, option B, answer index, English, why] */
+const MOTION=[
+ ['Сейча+с я ___ в магази+н.','иду+','хожу+',0,'I am going to the shop right now.','Идти+ is one trip, happening now, on foot.'],
+ ['Я ка+ждый день ___ в магази+н.','иду+','хожу+',1,'I go to the shop every day.','Ходи+ть is a habit or repeated trips, on foot.'],
+ ['Мы сейча+с ___ на маши+не домо+й.','е+дем','е+здим',0,'We are driving home now.','Е+хать is one trip by vehicle.'],
+ ['Ле+том мы ча+сто ___ к ба+бушке.','е+дем','е+здим',1,'In summer we often go to Grandma\'s.','Е+здить is repeated trips by vehicle.'],
+ ['Куда+ ты ___?','идёшь','хо+дишь',0,'Where are you going?','You ask about one trip happening now.'],
+ ['Он ка+ждое у+тро ___ на рабо+ту пешко+м.','идёт','хо+дит',1,'Every morning he walks to work.','Habit, so the multidirectional verb.'],
+ ['Я не люблю+ ___ пешко+м.','идти+','ходи+ть',1,'I do not like walking.','A general activity, not one trip.'],
+ ['За+втра мы ___ в Москву+ на по+езде.','е+дем','е+здим',0,'Tomorrow we are going to Moscow by train.','One planned trip, so е+хать.']
+];
+
+/* Spoken output prompts. [question, English, model answer, key words] */
+const OUTPROMPTS=[
+ ['У вас есть бра+тья и сёстры?','Do you have brothers and sisters?','У меня+ есть брат и сестра+.','брат, сестра+, у меня+ есть'],
+ ['Что ты лю+бишь есть на за+втрак?','What do you like to eat for breakfast?','На за+втрак я люблю+ ка+шу и чай.','люблю+, ка+ша, чай'],
+ ['Что ну+жно купи+ть?','What do we need to buy?','Ну+жно купи+ть хлеб, молоко+ и сыр.','хлеб, молоко+, сыр'],
+ ['Кака+я сего+дня пого+да?','What is the weather like today?','Сего+дня хо+лодно и идёт снег.','хо+лодно, жа+рко, дождь, снег'],
+ ['Что ты де+лал вчера+?','What did you do yesterday?','Вчера+ я рабо+тал, а ве+чером чита+л кни+гу.','рабо+тал, чита+л, ве+чером'],
+ ['Как тебя+ зову+т?','What is your name?','Меня+ зову+т Джон.','меня+ зову+т'],
+ ['Ско+лько тебе+ лет?','How old are you?','Мне три+дцать лет.','мне, лет'],
+ ['Где ты живёшь?','Where do you live?','Я живу+ в Аме+рике.','я живу+ в'],
+ ['Где ты рабо+таешь?','Where do you work?','Я рабо+таю в о+фисе.','я рабо+таю в'],
+ ['Что ты бу+дешь де+лать за+втра?','What will you do tomorrow?','За+втра я бу+ду рабо+тать.','за+втра, бу+ду'],
+ ['Что ты лю+бишь де+лать в свобо+дное вре+мя?','What do you like to do in your free time?','Я люблю+ чита+ть и слу+шать му+зыку.','люблю+, чита+ть, слу+шать'],
+ ['Что ты де+лаешь в выходны+е?','What do you do on weekends?','В выходны+е я люблю+ гото+вить и гуля+ть.','гото+вить, гуля+ть'],
+ ['Расскажи+ о свое+й семье+.','Tell me about your family.','У меня+ больша+я семья+.','у меня+, семья+']
+];
+
+/* 30/60/90 plan, from the research. */
+const PLAN=[
+ {days:'Days 1 to 30',name:'Sounds and survival phrases',
+  goals:['Read Cyrillic fluently and know the false friends','Learn the sound system, especially stress, soft consonants and Ы','About 150 words and phrases: greetings, the table, family','Prepositional and accusative as fixed chunks'],
+  drills:['Alphabet drills','Minimal pairs','Stress tap','Family phrase cards'],
+  check:'You read a stress-marked sentence aloud at about one word per second, greet her parents and make a toast.'},
+ {days:'Days 31 to 60',name:'Endings and the past',
+  goals:['400 to 500 words','Genitive: у меня есть and нет, quantities','Past tense','A first look at aspect pairs from about day 45'],
+  drills:['Case-ending cloze','Dictation','Shadowing','First aspect pairs'],
+  check:'You understand the main point of slow family speech and describe your day in 3 to 4 sentences.'},
+ {days:'Days 61 to 90',name:'Conversation',
+  goals:['700 to 900 words','Dative and instrumental chunks','идти and ходить, ехать and ездить','A 5-minute talk on one topic'],
+  drills:['Aspect drills','Motion-verb drills','Output prompts with speech checks','Weekly calls'],
+  check:'You hold a 5-minute call on food, work or plans, and you ask people to repeat or slow down.'}
 ];
