@@ -313,7 +313,7 @@ const UNITS = [
 
 /* ============================ STATE ============================ */
 const KEY='russkiy-v1';
-const DEFAULTS=()=>({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal',xpBase:0,unitsBase:{},resetAt:0,migrated:false,cards:{},people:[],mined:[],retention:0.9,newPerDay:8});
+const DEFAULTS=()=>({xp:0,streak:0,last:'',units:{},letters:{},voice:'',slow:0.5,log:[],strict:'normal',xpBase:0,unitsBase:{},resetAt:0,migrated:false,cards:{},people:[],mined:[],retention:0.9,newPerDay:5});
 let S=Object.assign(DEFAULTS(),JSON.parse(localStorage.getItem(KEY)||'{}'));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -550,6 +550,27 @@ const allWords=()=>UNITS.flatMap(u=>u.words);
 // "+" right after a vowel marks stress in the data (Приве+т = приве́т). Shown as a coloured accent, never spoken, never compared.
 const plain=s=>String(s).replace(/\u0301/g,'').replace(/([аеёиоуыэюя])\+/gi,'$1');
 const rh=s=>esc(s).replace(/([аеёиоуыэюяАЕЁИОУЫЭЮЯ])\+/g,'<span class="sv">$1\u0301</span>');
+/* Approximate English-style spelling of Russian. With stress marks it capitalises the stressed vowel and reduces unstressed о to a. */
+const ROMV={'а':'a','е':'ye','ё':'yo','и':'ee','о':'o','у':'oo','ы':'y','э':'e','ю':'yu','я':'ya'};
+const ROMC={'б':'b','в':'v','г':'g','д':'d','ж':'zh','з':'z','й':'y','к':'k','л':'l','м':'m','н':'n','п':'p','р':'r','с':'s','т':'t','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ь':''};
+const ROMX={'здравствуйте':'zdrAstvooytye','здра+вствуйте':'zdrAstvooytye','сегодня':'sivOdnya','его':'yivO','что':'shto','чтобы':'shtoby','конечно':'kanyeshna','очень':'Ochin','пожалуйста':'pazhAlusta'};
+function rom(str){
+  return String(str).replace(/\u0301/g,'').split(/(\s+)/).map(w=>{
+    const core=w.toLowerCase().replace(/[?!.,]/g,'').replace(/\+/g,'');
+    if(ROMX[core]) return w.replace(/[a-zа-яё+]+/i,ROMX[core]);
+    const known=w.includes('+'); let out=''; const ch=[...w];
+    for(let i=0;i<ch.length;i++){
+      const c=ch[i]; if(c==='+') continue;
+      const l=c.toLowerCase(), stressed=ch[i+1]==='+'||l==='ё';
+      if(ROMV[l]!==undefined){
+        let t=ROMV[l]; if(known&&!stressed&&l==='о') t='a';
+        out+=stressed&&(known||l==='ё')?t.toUpperCase():t;
+      } else if(ROMC[l]!==undefined) out+=ROMC[l]; else out+=c;
+    }
+    return out;
+  }).join('');
+}
+const heardHTML=t=>`<b>${esc(t)}</b> <span class="mut">(${esc(rom(t))})</span>`;
 const trp=ex=>ex.tr?' ('+esc(ex.tr)+')':'';
 function weightedPick(arr,n,wf){
   const items=arr.map(x=>({x,w:wf(x)})), out=[];
@@ -680,10 +701,15 @@ function newCandidates(){
 function planSession(o){
   o=o||{}; const now=Date.now();
   const due=Object.keys(S.cards).filter(id=>CARDIDX[id]&&S.cards[id].due<=now).sort((a,b)=>S.cards[a].due-S.cards[b].due);
-  const cap=Math.max(0,(o.maxNew!==undefined?o.maxNew:(S.newPerDay||8))-introducedToday());
+  const cap=Math.max(0,(o.maxNew!==undefined?o.maxNew:(S.newPerDay||5))-introducedToday());
   return {due:due.slice(0,o.maxReviews||30),dueTotal:due.length,fresh:newCandidates().slice(0,cap)};
 }
-const reviewEx=(id,isNew)=>{ const c=CARDIDX[id]; return {type:'review',cardId:id,noteId:c.n.id,ctype:c.t,isNew}; };
+const reviewEx=(id,isNew)=>{
+  const c=CARDIDX[id];
+  // A brand new phrase is introduced first, then checked twice, and only then scheduled.
+  if(isNew&&c.t==='listen') return {type:'learn',stage:'meet',cardId:id,noteId:c.n.id,st:{miss:0}};
+  return {type:'review',cardId:id,noteId:c.n.id,ctype:c.t,isNew};
+};
 function startReview(minimum){
   if(!getFS()){ alert('The scheduler did not load. Reload the page once while online.'); return; }
   const p=minimum?planSession({maxReviews:18,maxNew:2}):planSession();
@@ -716,7 +742,7 @@ async function quickSay(target,mic,st){
     const j=judge(target,alts), pct=Math.round(j.score*100);
     logEvent({kind:'speak',id:target,ok:j.verdict==='correct',score:pct,heard:j.heard});
     const marks=wordMarks(target,j.heard).map(m=>`<span class="${m.ok?'ok':'no'}">${rh(m.w)}</span>`).join('');
-    st.innerHTML=`<div class="words sm">${marks}</div><div class="mut">I heard "${esc(j.heard)}" (${pct}%)</div>`;
+    st.innerHTML=`<div class="words sm">${marks}</div><div class="mut">I heard ${heardHTML(j.heard)} (${pct}%)</div>`;
     return j;
   }catch(e){ mic.classList.remove('rec','wait'); st.textContent=SR_ERR[e]||SR_ERR.error; return null; }
 }
@@ -854,24 +880,33 @@ function lev(a,b){
   return p[n];
 }
 const sim=(a,b)=>{const L=Math.max(a.length,b.length); return L?1-lev(a,b)/L:1};
-const STRICT={easy:{ok:0.75,exact:2},normal:{ok:0.85,exact:4},strict:{ok:0.92,exact:5}};
+const STRICT={easy:{ok:0.8,exact:4,conf:0.4,end:false},normal:{ok:0.88,exact:6,conf:0.6,end:true},strict:{ok:0.94,exact:8,conf:0.75,end:true}};
 const cfg=()=>STRICT[S.strict]||STRICT.normal;
 // short words must match exactly, longer ones within the strictness threshold
-function wordOk(a,b){ return a.length<=cfg().exact ? a===b : sim(a,b)>=cfg().ok; }
+// Short words must match exactly. Longer words may differ by a letter or two, but never in the ending,
+// because a wrong ending is the most common real mistake and the recogniser tends to repair it.
+function wordOk(a,b){
+  if(a.length<=cfg().exact) return a===b;
+  if(sim(a,b)<cfg().ok) return false;
+  return cfg().end?a.slice(-2)===b.slice(-2):true;
+}
 function judge(target,alts){
   const t=norm(target);
   // The top guess always counts. Lower-ranked guesses count only when the engine is confident in them,
   // so a wrong word cannot pass because its 5th-best guess happens to equal the target.
   const usable=alts.filter((a,i)=>i===0||(a.conf>=0.6&&i<3));
-  let best=-1,heard=alts[0]?alts[0].text:'',conf=alts[0]?alts[0].conf:0;
-  for(const a of usable){ const sc=sim(t,norm(a.text)); if(sc>best){best=sc;heard=a.text;conf=a.conf} }
-  const short=t.replace(/ /g,'').length<=cfg().exact;
-  let verdict=(short?best===1:best>=cfg().ok)?'correct':best>=0.6?'close':'wrong';
-  if(verdict==='correct'&&t.includes(' ')){
+  let best=-1,heard=alts[0]?alts[0].text:'',conf=alts[0]?alts[0].conf:0,top=true;
+  usable.forEach((a,i)=>{ const sc=sim(t,norm(a.text)); if(sc>best){best=sc;heard=a.text;conf=a.conf;top=(i===0)} });
+  const words=t.split(' ');
+  let verdict;
+  if(words.length===1&&t.length<=cfg().exact) verdict=best===1?'correct':best>=0.6?'close':'wrong';
+  else {
     const hw=norm(heard).split(' ');
-    if(!t.split(' ').every(w=>hw.some(x=>wordOk(w,x)))) verdict='close';
+    const all=words.every(w=>hw.some(x=>wordOk(w,x)));
+    verdict=(all&&best>=cfg().ok)?'correct':best>=0.6?'close':'wrong';
   }
-  if(verdict==='correct'&&conf>0&&conf<0.4) verdict='close'; // engine was guessing, ask for a repeat
+  if(verdict==='correct'&&!top) verdict='close';                       // only a lower-ranked guess matched
+  if(verdict==='correct'&&conf>0&&conf<cfg().conf) verdict='close';    // the engine was guessing, ask for a repeat
   return {score:Math.max(best,0),heard,conf,verdict};
 }
 function wordMarks(target,heard){
@@ -1006,8 +1041,8 @@ function letterModal(l,tile){
       try{
         const j=judge(l.word,await listen(s=>{ if(s==='ready') st.innerHTML='<b>Speak now</b>'; }));
         logEvent({kind:'speak',id:l.word,ok:j.verdict==='correct',score:Math.round(j.score*100),heard:j.heard});
-        st.innerHTML = j.verdict==='correct' ? `✅ Correct! I heard <b>${esc(j.heard)}</b>.`
-          : `${j.verdict==='close'?'🟡 Almost':'❌ Not yet'}. I heard <b>${esc(j.heard)}</b>. Try again.`;
+        st.innerHTML = j.verdict==='correct' ? `✅ Correct! I heard ${heardHTML(j.heard)}.`
+          : `${j.verdict==='close'?'🟡 Almost':'❌ Not yet'}. I heard ${heardHTML(j.heard)}. Try again.`;
         if(j.verdict==='correct'){S.letters[l.ch]=2;save()}
       }catch(e){ st.textContent=SR_ERR[e]||SR_ERR.error; if(e==='unsupported') st.textContent='Speech recognition is not available in this browser. Use Chrome, Edge or Safari.'; }
       b.classList.remove('rec');
@@ -1442,7 +1477,7 @@ function viewOutput(i){
         else if(s==='interim') st.innerHTML='<b>Speak now</b><br>Hearing: <i>'+esc(txt)+'</i>';
       });
       mic.classList.remove('rec','wait'); st.textContent='Done.';
-      $('#res').innerHTML=`<div class="mut">I heard:</div><div class="ph">${esc(alts[0].text)}</div>`;
+      $('#res').innerHTML=`<div class="mut">I heard:</div><div class="ph">${esc(alts[0].text)}</div><div class="mut">${esc(rom(alts[0].text))}</div>`;
       if(!$('#rt')) rate();
     }catch(e){ mic.classList.remove('rec','wait'); st.textContent=SR_ERR[e]||SR_ERR.error; }
   };
@@ -1499,7 +1534,7 @@ function viewBook(catId){
   <div class="chips">${CATS.map(c=>`<button class="chip${c.id===cat?' on':''}" data-c="${c.id}">${c.icon} ${esc(c.name)}</button>`).join('')}</div>
   <div class="card list">${list.map((n,i)=>{
     const c=S.cards[n.id+'|listen'], dot=!c?'':c.stability>=7?' m':' l';
-    return `<div class="li"><span class="dot${dot}"></span><div style="flex:1;text-align:left"><div class="ph">${rh(n.ru)}</div><div class="mut">${esc(n.en)}</div>${n.note?`<div class="mut"><i>${esc(n.note)}</i></div>`:''}</div>
+    return `<div class="li"><span class="dot${dot}"></span><div style="flex:1;text-align:left"><div class="ph">${rh(n.ru)}</div><div class="mut">${esc(rom(n.ru))}</div><div class="mut">${esc(n.en)}</div>${n.note?`<div class="mut"><i>${esc(n.note)}</i></div>`:''}</div>
       <div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-n="${i}" data-s="0" aria-label="Play">🔊</button><button class="btn blue sm" data-n="${i}" data-s="1" aria-label="Play slowly">🐢</button></div></div>`}).join('')}</div>`;
   $('#back').onclick=()=>go('home');
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go('book',b.dataset.c));
@@ -1609,7 +1644,7 @@ function runSession({title,exercises,onDone,unitId}){
     stopAudio(); document.onkeydown=null; foot.className='foot'; foot.innerHTML='';
     const ex=queue.shift();
     if(!ex) return finish();
-    ({card:rCard,choice:rChoice,type:rType,speak:rSpeak,review:rReview,stress:rStress,dict:rDict,cloze:rCloze}[ex.type])(ex);
+    ({card:rCard,choice:rChoice,type:rType,speak:rSpeak,review:rReview,stress:rStress,dict:rDict,cloze:rCloze,learn:rLearn}[ex.type])(ex);
   }
 
   function finish(){
@@ -1665,6 +1700,50 @@ function runSession({title,exercises,onDone,unitId}){
     $('#ck').onclick=check;
     $('#sk').onclick=()=>{ty.inp.disabled=true;feedback(ex,false,ans)};
     ty.inp.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault();check()} };
+  }
+
+  /* --- introduction of a new phrase: meet it, then two checks, then it is scheduled --- */
+  function rLearn(ex){
+    const n=NOTEBYID[ex.noteId], st=ex.st, isA=ex.stage==='a';
+    if(ex.stage==='meet'){
+      stage.innerHTML=`<h2><span class="tag">New</span> Meet this phrase</h2><div class="bigsent">${rh(n.ru)}</div><div class="tr">${esc(rom(n.ru))}</div><div class="en">${esc(n.en)}</div>${n.note?`<p class="mut">${esc(n.note)}</p>`:''}${audioRow()}<p class="mut">Listen a few times and say it out loud. Next I will ask what it means.</p>`;
+      bindAudio(stage,n.ru); setTimeout(()=>say(n.ru),250);
+      foot.innerHTML=`<div class="footrow"><button class="btn" id="go">I have heard it</button></div>`;
+      const adv=()=>{ document.onkeydown=null; queue.unshift({...ex,stage:'a'}); next(); };
+      $('#go').onclick=adv; document.onkeydown=e=>{ if(e.key==='Enter') adv(); };
+      return;
+    }
+    let pool=NOTES.filter(x=>x!==n&&x.en!==n.en&&!x.mined&&x.cat===n.cat);
+    if(pool.length<2) pool=NOTES.filter(x=>x!==n&&x.en!==n.en);
+    const opts=shuffle([{t:isA?n.en:n.ru,ok:true},...pick(pool,2).map(x=>({t:isA?x.en:x.ru}))]);
+    stage.innerHTML=isA?`<h2>Listen. What does it mean?</h2>${audioRow()}`:`<h2>How do you say this?</h2><div class="bigsent en2">${esc(n.en)}</div>`;
+    stage.insertAdjacentHTML('beforeend',`<div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${isA?esc(o.t):rh(o.t)}</button>`).join('')}</div>`);
+    if(isA){ bindAudio(stage,n.ru); setTimeout(()=>say(n.ru),250); }
+    foot.innerHTML='';
+    const btns=[...stage.querySelectorAll('.opt')];
+    const choose=i=>{
+      document.onkeydown=null; const o=opts[i]; btns.forEach(b=>b.disabled=true);
+      btns[i].classList.add(o.ok?'good':'bad'); if(!o.ok) btns[opts.findIndex(x=>x.ok)].classList.add('good');
+      if(!isA) say(n.ru);
+      if(!o.ok) st.miss++;
+      const retry=!o.ok&&st.miss<3;
+      foot.className='foot '+(o.ok?'good':'bad');
+      foot.innerHTML=`<div class="fb"><div><b>${o.ok?'Correct':'Not quite'}</b><div>${o.ok?'':(isA?esc(n.en):rh(n.ru))+(retry?'. We will try again in a moment.':'')}</div></div><button class="btn ${o.ok?'':'red'}" id="go">Continue</button></div>`;
+      const adv=()=>{
+        document.onkeydown=null;
+        if(retry) queue.splice(Math.min(2,queue.length),0,{...ex});
+        else if(isA) queue.push({...ex,stage:'b'});
+        else {
+          const r=st.miss===0?3:st.miss===1?2:1;
+          rateCard(ex.cardId,r); logEvent({kind:'review',id:n.ru,card:'listen',r,ok:r>1});
+          done++; if(r>1) xp+=5; else wrong++; prog();
+        }
+        next();
+      };
+      $('#go').onclick=adv; $('#go').focus(); document.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault();adv()} };
+    };
+    btns.forEach((b,i)=>b.onclick=()=>choose(i));
+    document.onkeydown=e=>{ const k=parseInt(e.key); if(k>=1&&k<=btns.length) choose(k-1); };
   }
 
   /* --- case-ending cloze drill (not scheduled) --- */
@@ -1735,7 +1814,7 @@ function runSession({title,exercises,onDone,unitId}){
     };
     const showBack=(allowed,sug,verdict)=>{
       stopAudio();
-      const body=T==='cloze'?`<div class="bigsent">${clozeFull(n)}</div>`:`<div class="bigsent">${rh(n.ru)}</div>`;
+      const body=(T==='cloze'?`<div class="bigsent">${clozeFull(n)}</div>`:`<div class="bigsent">${rh(n.ru)}</div>`)+`<div class="tr">${esc(rom(n.ru))}</div>`;
       stage.innerHTML=`<h2>${verdict||'Answer'}</h2>${body}<div class="en">${esc(n.en)}</div>${n.note?`<p class="mut">${esc(n.note)}</p>`:''}${audioRow()}`;
       bindAudio(stage,n.ru); if(T!=='listen'||true) setTimeout(()=>say(n.ru),150);
       if(norate){ foot.innerHTML=`<div class="footrow"><button class="btn" id="go">Continue</button></div>`; $('#go').onclick=()=>rate(0); document.onkeydown=e=>{if(e.key==='Enter')rate(0)}; return; }
@@ -1788,12 +1867,12 @@ function runSession({title,exercises,onDone,unitId}){
         const meter=`<div class="meter"><i style="width:${pct}%;background:${j.verdict==='correct'?'var(--green)':j.verdict==='close'?'var(--gold)':'var(--red)'}"></i></div>`;
         if(j.verdict==='correct'){
           st.innerHTML=`<div class="words">${marks}</div>${meter}`;
-          feedback(ex,true,`I heard "<b>${esc(j.heard)}</b>" (${pct}% match).`);
+          feedback(ex,true,`I heard ${heardHTML(j.heard)} (${pct}% match).`);
         }else if(tries>=3){
           st.innerHTML=`<div class="words">${marks}</div>${meter}`;
-          feedback(ex,false,`I heard "<b>${esc(j.heard)}</b>". Target: <b>${rh(ex.ru)}</b>${trp(ex)}.`);
+          feedback(ex,false,`I heard ${heardHTML(j.heard)}. Target: <b>${rh(ex.ru)}</b> <span class="mut">(${esc(rom(ex.ru))})</span>.`);
         }else{
-          st.innerHTML=`<div class="words">${marks}</div>${meter}<div>${j.verdict==='close'?'🟡 Almost there.':'❌ Not yet.'} I heard "<b>${esc(j.heard)}</b>" (${pct}%). Listen again with the 🐢 and retry. (${3-tries} ${3-tries===1?'try':'tries'} left)</div>`;
+          st.innerHTML=`<div class="words">${marks}</div>${meter}<div>${j.verdict==='close'?'🟡 Almost there.':'❌ Not yet.'} I heard ${heardHTML(j.heard)} (${pct}%). Listen again with the 🐢 and retry. (${3-tries} ${3-tries===1?'try':'tries'} left)</div>`;
         }
       }catch(e){
         mic.classList.remove('rec','wait');
@@ -1818,7 +1897,7 @@ $('#btnSet').onclick=()=>{
     <p><b>Speaking strictness</b><br><select id="stc"><option value="easy" ${S.strict==='easy'?'selected':''}>Easy (forgiving)</option><option value="normal" ${S.strict==='normal'?'selected':''}>Normal</option><option value="strict" ${S.strict==='strict'?'selected':''}>Strict</option></select></p>
     ${hasAudio()?`<p><label><input type="checkbox" id="ua"${S.useAudio!==false?' checked':''}> Use recorded voice when available</label><br><button class="btn ghost sm" id="offl" style="margin-top:6px">Save audio for offline</button> <span class="mut" id="offs"></span></p>`:''}
     <p><b>Review retention</b><br><select id="ret"><option value="0.85">0.85, fewer reviews</option><option value="0.9">0.90, recommended</option><option value="0.92">0.92, more reviews</option></select></p>
-    <p><b>New cards per day</b><br><select id="npd"><option value="5">5</option><option value="8">8</option><option value="10">10</option></select></p>
+    <p><b>New cards per day</b><br><select id="npd"><option value="3">3</option><option value="5">5</option><option value="8">8</option><option value="10">10</option></select></p>
     <p><b>Slow speed</b>: <span id="sv">${S.slow}</span>x<br><input type="range" id="sr" min="0.3" max="0.8" step="0.05" value="${S.slow}" style="width:100%"></p>
     <div class="row"><button class="btn sm" id="tn">🔊 Test normal</button><button class="btn blue sm" id="ts">🐢 Test slow</button></div>
     <div id="syncBox"></div>
@@ -1840,7 +1919,7 @@ $('#btnSet').onclick=()=>{
       st.textContent=bad?('Done, '+bad+' failed'):'Saved '+files.length+' files';
     };
   }
-  $('#ret',o).value=String(S.retention||0.9); $('#npd',o).value=String(S.newPerDay||8);
+  $('#ret',o).value=String(S.retention||0.9); $('#npd',o).value=String(S.newPerDay||5);
   $('#ret',o).onchange=e=>{S.retention=parseFloat(e.target.value);save()};
   $('#npd',o).onchange=e=>{S.newPerDay=parseInt(e.target.value);save()};
   $('#stc',o).onchange=e=>{S.strict=e.target.value;save()};
