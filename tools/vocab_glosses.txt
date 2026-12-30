@@ -309,3 +309,229 @@
 выпить|to drink|verb, perfective
 сильно|strongly, very much|adverb
 группа|group|noun, feminine
+ответить|to answer|verb, perfective
+фильм|film, movie|noun, masculine
+улица|street|noun, feminine
+разговаривать|to talk, to converse|verb, imperfective
+связь|connection; contact|noun, feminine
+собственный|own|adjective
+счёт|bill, check; score|noun, masculine
+возвращаться|to be coming back|verb, imperfective
+честь|honor|noun, feminine
+находиться|to be located|verb, imperfective
+появиться|to appear, to show up|verb, perfective
+способ|way, method|noun, masculine
+справиться|to cope, to manage|verb, perfective
+столько|so much, so many|adverb
+понятно|understood, I see|adverb
+хотеться|to feel like (мне хочется)|verb, imperfective
+решение|decision|noun, neuter
+довольно|fairly, quite|adverb
+страна|country|noun, feminine
+поздний|late|adjective
+информация|information|noun, feminine
+ошибка|mistake|noun, feminine
+ответ|answer|noun, masculine
+больница|hospital|noun, feminine
+интересно|interesting; I wonder|adverb
+затем|then, after that|adverb
+остановить|to stop (something)|verb, perfective
+сильный|strong|adjective
+услышать|to hear (catch a sound)|verb, perfective
+важный|important|adjective
+странно|strange, strangely|adverb
+остановиться|to stop; to stay (at a place)|verb, perfective
+ой|oh, oops|interjection
+выбор|choice|noun, masculine
+однажды|once, one day|adverb
+возможность|possibility, opportunity|noun, feminine
+обычно|usually|adverb
+красивый|beautiful, handsome|adjective
+алло|hello (on the phone)|interjection
+иначе|otherwise, differently|adverb
+прекрасный|wonderful, beautiful|adjective
+беспокоиться|to worry|verb, imperfective
+сон|sleep; dream|noun, masculine
+бывать|to be (from time to time); to visit|verb, imperfective
+отпустить|to let go|verb, perfective
+миллион|million|noun, masculine
+обратно|back, backwards|adverb
+цель|goal, aim|noun, feminine
+поздно|late (it is late)|adverb
+сообщение|message|noun, neuter
+заплатить|to pay|verb, perfective
+заметить|to notice|verb, perfective
+принимать|to accept; to take (medicine)|verb, imperfective
+кстати|by the way|adverb
+стоять|to stand|verb, imperfective
+квартира|apartment|noun, feminine
+объяснить|to explain|verb, perfective
+целый|whole, entire|adjective
+рассказывать|to tell, to narrate|verb, imperfective
+правило|rule|noun, neuter
+назвать|to name, to call|verb, perfective
+выбрать|to choose|verb, perfective
+боль|pain|noun, feminine
+песня|song|noun, feminine
+будущее|the future|noun, neuter
+поймать|to catch|verb, perfective
+ужасно|terribly, awfully|adverb
+мысль|thought|noun, feminine
+звонок|call; bell|noun, masculine
+голос|voice|noun, masculine
+совершенно|completely|adverb
+странный|strange|adjective
+успокоиться|to calm down|verb, perfective
+молодой|young|adjective
+ситуация|situation|noun, feminine
+честно|honestly|adverb
+личный|personal|adjective
+общий|common, shared; general|adjective
+отвечать|to answer, to be answering|verb, imperfective
+внутри|inside|preposition
+список|list|noun, masculine
+разговор|conversation|noun, masculine
+ужин|dinner, supper|noun, masculine
+закончиться|to end, to be over|verb, perfective
+изменить|to change (something)|verb, perfective
+поставить|to put, to place (upright)|verb, perfective
+далеко|far, far away|adverb|далеко+
+ключ|key|noun, masculine
+измениться|to change (by itself)|verb, perfective
+вокруг|around|preposition
+состояние|state, condition|noun, neuter
+доверять|to trust|verb, imperfective
+проходить|to pass; to be going on|verb, imperfective
+штука|thing, item; piece|noun, feminine
+становиться|to become|verb, imperfective
+положить|to put, to lay down|verb, perfective
+достать|to get, to reach|verb, perfective
+шутить|to joke|verb, imperfective
+свадьба|wedding|noun, feminine
+неужели|really? (surprised question)|particle
+около|near, about|preposition
+любимый|favorite; beloved|adjective
+круто|cool, awesome|adverb
+вдруг|suddenly|adverb
+уметь|to know how to, to be able to|verb, imperfective
+удача|luck|noun, feminine
+больно|painful; it hurts|adverb
+начаться|to begin (by itself)|verb, perfective
+трудно|hard, difficult|adverb
+постоянно|constantly|adverb
+небольшой|small, not big|adjective
+например|for example|conjunction
+понадобиться|to be needed|verb, perfective
+подойти|to come up to; to suit|verb, perfective
+мило|nice, sweet|adverb
+зайти|to drop in, to stop by|verb, perfective
+закон|law|noun, masculine
+речь|speech|noun, feminine
+полностью|completely, fully|adverb
+носить|to wear; to carry (regularly)|verb, imperfective
+выяснить|to find out, to clarify|verb, perfective
+палец|finger; toe|noun, masculine
+неплохо|not bad|adverb
+фотография|photograph|noun, feminine
+живой|alive, living|adjective
+подарок|present, gift|noun, masculine
+чуть|slightly, barely|adverb
+невозможно|impossible|adverb
+огромный|huge|adjective
+войти|to go in, to enter|verb, perfective
+слушайте|listen (to several people or politely)|interjection
+взглянуть|to glance, to take a look|verb, perfective
+получать|to receive (regularly)|verb, imperfective
+дядя|uncle|noun, masculine
+стена|wall|noun, feminine
+придумать|to think up, to come up with|verb, perfective
+предложить|to offer, to suggest|verb, perfective
+одежда|clothes|noun, feminine
+главный|main, chief|adjective
+легко|easy, easily|adverb
+простой|simple|adjective
+народ|people, folk|noun, masculine
+выиграть|to win|verb, perfective
+всякий|any, every kind of|adjective
+мало|few, little, not enough|adverb
+разобраться|to figure out, to sort out|verb, perfective
+близкий|close, near; a close person|adjective
+повезти|to be lucky (мне повезло)|verb, perfective
+вместо|instead of|preposition
+означать|to mean, to signify|verb, imperfective
+скучать|to miss; to be bored|verb, imperfective
+согласиться|to agree|verb, perfective
+особенно|especially|adverb
+предложение|sentence; offer|noun, neuter
+половина|half|noun, feminine
+сообщить|to inform, to let know|verb, perfective
+сесть|to sit down|verb, perfective
+третий|third|adjective
+обязательно|definitely, without fail|adverb
+центр|center|noun, masculine
+совет|advice; council|noun, masculine
+устать|to get tired|verb, perfective
+садиться|to be sitting down|verb, imperfective
+бывший|former, ex-|adjective
+карта|map; card|noun, feminine
+пригласить|to invite|verb, perfective
+встретить|to meet, to run into|verb, perfective
+огонь|fire|noun, masculine
+секрет|secret|noun, masculine
+закрыть|to close|verb, perfective
+убрать|to clean up, to put away|verb, perfective
+результат|result|noun, masculine
+шутка|joke|noun, feminine
+смешно|funny|adverb
+абсолютно|absolutely, completely|adverb
+удовольствие|pleasure|noun, neuter
+благодарить|to thank|verb, imperfective
+банк|bank|noun, masculine
+клуб|club|noun, masculine
+счастливый|happy|adjective
+платить|to pay|verb, imperfective
+замечательно|wonderful, splendid|adverb
+молодец|well done, good for you|noun, masculine
+форма|form; uniform|noun, feminine
+здание|building|noun, neuter
+служба|service; work duty|noun, feminine
+учиться|to study, to learn|verb, imperfective
+тихо|quietly|adverb
+отказаться|to refuse, to decline|verb, perfective
+обед|lunch|noun, masculine
+отель|hotel|noun, masculine
+рот|mouth|noun, masculine
+сложно|complicated, difficult|adverb
+роль|role|noun, feminine
+очередь|turn; line, queue|noun, feminine
+рано|early|adverb
+словно|as if, like|conjunction
+подходить|to approach; to suit|verb, imperfective
+небо|sky|noun, neuter
+спокойно|calmly; calm|adverb
+плакать|to cry|verb, imperfective
+бизнес|business|noun, masculine
+выход|exit|noun, masculine
+язык|language; tongue|noun, masculine
+обычный|ordinary, usual|adjective
+разница|difference|noun, feminine
+прошлое|the past|noun, neuter
+свобода|freedom|noun, feminine
+мнение|opinion|noun, neuter
+намного|much (more), by far|adverb
+ожидать|to expect, to wait for|verb, imperfective
+тяжело|heavy; hard, difficult|adverb
+встать|to stand up; to get up|verb, perfective
+дама|lady|noun, feminine
+среди|among|preposition
+собраться|to gather; to get ready|verb, perfective
+долгий|long (in time)|adjective
+пропустить|to miss, to skip; to let through|verb, perfective
+вероятно|probably|adverb
+шаг|step|noun, masculine
+уровень|level|noun, masculine
+воздух|air|noun, masculine
+самолёт|airplane|noun, masculine
+великий|great|adjective
+неважно|it does not matter|adverb
+вспомнить|to remember, to recall|verb, perfective

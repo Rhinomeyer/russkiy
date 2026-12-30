@@ -1,5 +1,5 @@
 // Offline cache: the app is one page, so cache it and serve it when the network is gone.
-const CACHE = 'russkiy-v13';
+const CACHE = 'russkiy-v14';
 const FILES = ['./', './index.html', './manifest.json', './content.js', './words.js', './vendor/ts-fsrs.umd.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
