@@ -41,6 +41,8 @@ def main():
     ap.add_argument('--list', required=True); ap.add_argument('--top', type=int, default=700)
     ap.add_argument('--scan', type=int, default=9000, help='how many raw forms to read')
     ap.add_argument('--out', default=os.path.join(ROOT, 'tools', 'freq_candidates.json'))
+    ap.add_argument('--exclude', help='earlier candidates file: its lemmas are skipped (reviewed in a previous batch)')
+    ap.add_argument('--rank-start', type=int, default=1)
     ap.add_argument('--no-stress', action='store_true'); ap.add_argument('--skip', type=int, default=0, help='skip this many ranks (to extend an earlier batch)')
     a = ap.parse_args()
     morph = pymorphy3.MorphAnalyzer(); known = known_lemmas(morph)
@@ -57,6 +59,7 @@ def main():
         if lemma in BAD or w in BAD or (len(lemma) < 2 and lemma not in 'авикосуя'): continue
         e = agg.setdefault(lemma, {'lemma': lemma, 'count': 0, 'forms': [], 'tag': p.tag})
         e['count'] += c; e['forms'].append((w, c))
+    if a.exclude: known |= {c['lemma'] for c in json.load(open(a.exclude, encoding='utf-8'))}
     rows = [e for e in agg.values() if e['lemma'] not in known]
     rows.sort(key=lambda e: -e['count'])
     rows = rows[a.skip:a.skip + a.top]
@@ -65,7 +68,7 @@ def main():
         from ruaccent import RUAccent
         acc = RUAccent(); acc.load(model='small')
     out = []
-    for r, e in enumerate(rows, 1 + a.skip):
+    for r, e in enumerate(rows, a.rank_start + a.skip):
         st = ''
         if acc:
             raw = acc.process_all(e['lemma'])           # RUAccent puts + BEFORE the stressed vowel

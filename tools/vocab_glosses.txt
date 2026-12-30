@@ -535,3 +535,321 @@
 великий|great|adjective
 неважно|it does not matter|adverb
 вспомнить|to remember, to recall|verb, perfective
+знак|sign, signal|noun, masculine
+продать|to sell|verb, perfective
+власть|power, authority|noun, feminine
+попытаться|to try, to attempt|verb, perfective
+документ|document|noun, masculine
+врать|to lie, to tell a fib|verb, imperfective
+спина|back (of the body)|noun, feminine
+цена|price|noun, feminine
+вниз|down, downward|adverb
+разный|different, various|adjective
+отправиться|to set off, to head out|verb, perfective
+наверняка|for sure, most likely|adverb
+программа|program; show|noun, feminine
+церковь|church|noun, feminine
+память|memory|noun, feminine
+адрес|address|noun, masculine
+директор|director, manager|noun, masculine
+весело|fun, cheerfully|adverb
+гораздо|much (more), far|adverb
+планета|planet|noun, feminine
+впервые|for the first time|adverb
+звезда|star|noun, feminine
+учитель|teacher|noun, masculine
+стараться|to try hard, to make an effort|verb, imperfective
+победить|to win, to defeat|verb, perfective
+вставать|to get up; to stand up|verb, imperfective
+лекарство|medicine|noun, neuter
+поздравлять|to congratulate|verb, imperfective
+многие|many (people)|pronoun
+платье|dress|noun, neuter
+поле|field|noun, neuter
+никуда|nowhere|adverb
+оттуда|from there|adverb
+называться|to be called|verb, imperfective
+съесть|to eat up|verb, perfective
+герой|hero|noun, masculine
+никак|in no way, no way|adverb
+недавно|recently|adverb
+костюм|suit; costume|noun, masculine
+уезжать|to be leaving by vehicle|verb, imperfective
+качество|quality|noun, neuter
+невероятно|incredibly|adverb
+опасность|danger|noun, feminine
+точка|dot, point; full stop|noun, feminine
+животное|animal|noun, neuter
+надежда|hope|noun, feminine
+значение|meaning, significance|noun, neuter
+защитить|to protect|verb, perfective
+судьба|fate, destiny|noun, feminine
+цвет|color|noun, masculine
+поднять|to lift, to raise, to pick up|verb, perfective
+благодаря|thanks to|preposition
+навсегда|forever|adverb
+вполне|quite, fully|adverb
+расслабиться|to relax|verb, perfective
+занять|to occupy; to borrow|verb, perfective
+узнавать|to find out; to recognize|verb, imperfective
+возраст|age|noun, masculine
+создать|to create|verb, perfective
+кровать|bed|noun, feminine
+линия|line|noun, feminine
+определённо|definitely|adverb
+кабинет|office, study|noun, masculine
+мечта|dream, aspiration|noun, feminine
+договориться|to agree, to arrange|verb, perfective
+страшно|scary; afraid|adverb
+радость|joy|noun, feminine
+солнце|sun|noun, neuter
+лес|forest|noun, masculine|лес
+упасть|to fall|verb, perfective
+близко|close, near|adverb
+сезон|season|noun, masculine
+остров|island|noun, masculine
+переживать|to worry; to go through|verb, imperfective
+сцена|stage; scene|noun, feminine
+желание|wish, desire|noun, neuter
+неправильно|incorrectly, wrong|adverb
+предлагать|to offer, to suggest|verb, imperfective
+убедиться|to make sure, to be convinced|verb, perfective
+ложь|lie|noun, feminine
+добраться|to get to, to reach|verb, perfective
+разумеется|of course, naturally|adverb
+видимо|apparently|adverb
+менее|less|adverb
+хм|hmm|interjection
+заставлять|to force, to make someone do something|verb, imperfective
+обсудить|to discuss|verb, perfective
+необходимо|necessary|predicate
+кухня|kitchen|noun, feminine
+звук|sound|noun, masculine
+положение|position, situation|noun, neuter
+касаться|to touch; to concern|verb, imperfective
+стоп|stop|interjection
+яйцо|egg|noun, neuter
+профессор|professor|noun, masculine
+урок|lesson|noun, masculine
+факт|fact|noun, masculine
+умный|smart, clever|adjective
+кольцо|ring|noun, neuter
+снимать|to take off; to film; to rent|verb, imperfective
+действие|action|noun, neuter
+случайно|by chance, accidentally|adverb
+большинство|majority, most|noun, neuter
+отойти|to step away|verb, perfective
+выше|higher, above|adverb
+однако|however|conjunction
+долг|debt; duty|noun, masculine
+вовсе|at all, entirely|adverb
+сожалеть|to regret, to be sorry|verb, imperfective
+компьютер|computer|noun, masculine
+сомневаться|to doubt|verb, imperfective
+терять|to lose (repeatedly)|verb, imperfective
+осторожно|carefully; be careful|adverb
+входить|to be entering|verb, imperfective
+сумасшедший|crazy, mad|adjective
+смеяться|to laugh|verb, imperfective
+дерево|tree; wood|noun, neuter
+успеть|to be in time, to manage to|verb, perfective
+ого|wow|interjection
+вариант|option, variant|noun, masculine
+нечто|something|pronoun
+старик|old man|noun, masculine
+дышать|to breathe|verb, imperfective
+грудь|chest; breast|noun, feminine
+лодка|boat|noun, feminine
+сожаление|regret|noun, neuter
+билет|ticket|noun, masculine
+вина|fault, guilt|noun, feminine
+защищать|to defend, to protect|verb, imperfective
+нож|knife|noun, masculine
+заботиться|to take care of|verb, imperfective
+тест|test|noun, masculine
+особенный|special|adjective
+сумка|bag|noun, feminine
+прощать|to forgive|verb, imperfective
+взгляд|look, glance; view|noun, masculine
+вау|wow|interjection
+приготовить|to prepare, to cook|verb, perfective
+море|sea|noun, neuter
+петь|to sing|verb, imperfective
+уважение|respect|noun, neuter
+наверно|probably|adverb
+заслуживать|to deserve|verb, imperfective
+глупый|silly, stupid|adjective
+видео|video|noun, neuter
+вечно|forever, always|adverb
+поскольку|since, because|conjunction
+весьма|quite, very|adverb
+показывать|to show|verb, imperfective
+показаться|to seem; to appear|verb, perfective
+сто|one hundred|number
+кино|cinema, movies|noun, neuter
+чей|whose|adjective
+бумага|paper|noun, feminine
+тема|topic, theme|noun, feminine
+энергия|energy|noun, feminine
+примерно|approximately|adverb
+надеть|to put on (clothes)|verb, perfective
+газета|newspaper|noun, feminine
+зал|hall, large room|noun, masculine
+здравствуй|hello (informal)|interjection
+событие|event|noun, neuter
+сюрприз|surprise|noun, masculine
+переехать|to move (house); to cross|verb, perfective
+замок|castle; lock|noun, masculine
+скорость|speed|noun, feminine
+правительство|government|noun, neuter
+доказать|to prove|verb, perfective
+позвать|to call over, to summon|verb, perfective
+успех|success|noun, masculine
+действовать|to act; to work, to take effect|verb, imperfective
+ранее|earlier, previously|adverb
+неприятность|trouble, unpleasantness|noun, feminine
+принадлежать|to belong|verb, imperfective
+крутой|cool; steep|adjective
+коробка|box|noun, feminine
+почувствовать|to feel, to sense|verb, perfective
+название|title, name (of a thing)|noun, neuter
+научиться|to learn how to|verb, perfective
+обожать|to adore|verb, imperfective
+забавно|funny, amusing|adverb
+внизу|downstairs, below|adverb
+злиться|to be angry|verb, imperfective
+родиться|to be born|verb, perfective
+болезнь|illness|noun, feminine
+часы|watch, clock; hours|noun, plural|часы+
+вряд|hardly, unlikely|adverb
+вызывать|to call, to summon|verb, imperfective
+крыша|roof|noun, feminine
+страх|fear|noun, masculine
+детство|childhood|noun, neuter
+картина|painting; picture|noun, feminine
+нормальный|normal|adjective
+общество|society|noun, neuter
+кричать|to shout|verb, imperfective
+процесс|process|noun, masculine
+продолжить|to continue|verb, perfective
+несмотря|despite (несмотря на)|preposition
+госпожа|Mrs., madam (formal)|noun, feminine
+тайна|secret, mystery|noun, feminine
+покинуть|to leave, to abandon|verb, perfective
+собрать|to gather, to collect|verb, perfective
+район|district, neighborhood|noun, masculine
+поддержка|support|noun, feminine
+ответственность|responsibility|noun, feminine
+беспокоить|to bother, to disturb|verb, imperfective
+оставлять|to leave (repeatedly)|verb, imperfective
+пожалуй|perhaps, I guess so|particle
+проснуться|to wake up|verb, perfective
+взрослый|adult, grown-up|noun, masculine
+вверх|up, upward|adverb
+деревня|village|noun, feminine|дере+вня
+поесть|to eat, to have a meal|verb, perfective
+ошибаться|to be mistaken|verb, imperfective
+решать|to decide (impf)|verb, imperfective
+глупость|stupidity, nonsense|noun, feminine
+камень|stone|noun, masculine
+такси|taxi|noun, neuter
+цветок|flower|noun, masculine
+недостаточно|not enough|adverb
+опоздать|to be late|verb, perfective
+высокий|tall, high|adjective
+научить|to teach|verb, perfective
+наверху|upstairs, above|adverb
+победа|victory|noun, feminine
+нести|to carry|verb, imperfective
+едва|barely, hardly|adverb
+кусок|piece, chunk|noun, masculine
+число|number; date (of the month)|noun, neuter
+опасно|dangerous|adverb
+кожа|skin; leather|noun, feminine
+привезти|to bring (by vehicle)|verb, perfective
+внутрь|inside, into|adverb
+река|river|noun, feminine
+лгать|to lie|verb, imperfective
+волновать|to worry, to excite|verb, imperfective
+условие|condition|noun, neuter
+страшный|scary, terrible|adjective
+сосед|neighbor|noun, masculine
+университет|university|noun, masculine
+станция|station|noun, feminine
+гордиться|to be proud of|verb, imperfective
+средство|means, remedy|noun, neuter
+занятие|activity, class|noun, neuter
+везде|everywhere|adverb
+заявление|statement; application|noun, neuter
+попытка|attempt|noun, feminine
+вера|faith|noun, feminine
+выбраться|to get out, to make it out|verb, perfective
+мм|mm|interjection
+исследование|research, study|noun, neuter
+американский|American|adjective
+анализ|analysis; test (medical)|noun, masculine
+потрясающе|amazing, stunning|adverb
+задание|task, assignment|noun, neuter
+полно|plenty, full of|adverb
+начинаться|to begin (by itself)|verb, imperfective
+вызов|call, summons; challenge|noun, masculine
+ухо|ear|noun, neuter
+мечтать|to dream (of)|verb, imperfective
+запах|smell|noun, masculine
+планировать|to plan|verb, imperfective
+чудо|miracle|noun, neuter
+граница|border|noun, feminine
+запомнить|to memorize, to remember|verb, perfective
+убедить|to convince|verb, perfective
+забывать|to forget (impf)|verb, imperfective
+требовать|to demand, to require|verb, imperfective
+поездка|trip|noun, feminine
+колено|knee|noun, neuter
+заслужить|to earn, to deserve|verb, perfective
+случаться|to happen (impf)|verb, imperfective
+великолепно|magnificent, splendid|adverb
+осторожный|careful, cautious|adjective
+роман|novel; romance|noun, masculine
+вовремя|on time|adverb
+возвращение|return|noun, neuter
+зато|but then, on the other hand|conjunction
+классный|cool, great|adjective
+установить|to set up, to establish|verb, perfective
+шея|neck|noun, feminine
+зависеть|to depend|verb, imperfective
+дождь|rain|noun, masculine
+согласно|according to|preposition
+бросать|to throw; to quit (impf)|verb, imperfective
+личность|personality; identity|noun, feminine
+обсуждать|to discuss|verb, imperfective
+привыкнуть|to get used to|verb, perfective
+чисто|clean, cleanly|adverb
+срочно|urgently|adverb
+принц|prince|noun, masculine
+роза|rose|noun, feminine
+вне|outside of|preposition
+отчёт|report|noun, masculine
+движение|movement; traffic|noun, neuter
+супер|super, great|adjective
+неправда|untruth, not true|noun, feminine
+давление|pressure|noun, neuter
+слегка|slightly|adverb
+ошибиться|to make a mistake|verb, perfective
+наверх|up, upstairs|adverb
+срок|deadline; term|noun, masculine
+бедный|poor|adjective
+теория|theory|noun, feminine
+воспоминание|memory, recollection|noun, neuter
+красиво|beautifully|adverb
+открывать|to open (impf)|verb, imperfective
+опыт|experience|noun, masculine
+слух|hearing; rumor|noun, masculine
+чистый|clean, pure|adjective
+дважды|twice|adverb
+исправить|to fix, to correct|verb, perfective
+фирма|firm, company|noun, feminine
+потратить|to spend, to waste|verb, perfective
+повсюду|everywhere|adverb
+сеть|network; net|noun, feminine
+отдохнуть|to rest, to have a rest|verb, perfective
+практически|practically|adverb
