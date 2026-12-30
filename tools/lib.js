@@ -10,7 +10,7 @@ function loadData() {
   const a = html.indexOf('/* ============================ DATA'), b = html.indexOf('/* ============================ STATE');
   if (a < 0 || b < 0) throw new Error('Could not find the DATA section in index.html');
   const ctx = vm.createContext({});
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'content.js'), 'utf8') + '\n' + html.slice(a, b) +
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'content.js'), 'utf8') + '\n' + (fs.existsSync(path.join(ROOT, 'words.js')) ? fs.readFileSync(path.join(ROOT, 'words.js'), 'utf8') : '') + '\n' + html.slice(a, b) +
     '\n;this.out={NOTES,CATS,MINPAIRS,SCEN,SCENPH,GUIDE,CASEDRILL,ASPECT,MOTION,OUTPROMPTS,PLAN,LETTERS,UNITS};', ctx);
   return ctx.out;
 }

@@ -66,3 +66,30 @@ It prints what Whisper heard and which words were missed. This tells you whether
 python tools/check_stress.py --selftest
 python tools/intelligibility.py --selftest
 ```
+
+## Vocabulary pipeline (core words by frequency)
+
+Adds single words, ranked by how common they are in spoken Russian, as review cards next to the phrases. New cards alternate three phrases, then two words.
+
+```bash
+# 1. get the list (OpenSubtitles 2018, conversational) and rank the lemmas
+curl -O https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/ru/ru_50k.txt
+pip install pymorphy3 pymorphy3-dicts-ru ruaccent
+node tools/extract_texts.js                       # so words the app already teaches are skipped
+python tools/freq_candidates.py --list ru_50k.txt --top 700           # writes tools/freq_candidates.json
+# add --skip 700 --top 700 for the next batch of ranks
+
+# 2. choose and gloss: add one line per word to tools/vocab_glosses.txt
+#    lemma|English|part of speech|optional stressed Russian
+#    Skip names, crime words, swearing and anything you would not say to her family.
+
+# 3. build, check, record
+node tools/build_words.js                         # writes words.js and flags missing stress or glosses
+node tools/validate_content.js
+node tools/extract_texts.js && python tools/make_audio.py
+```
+
+Notes
+- The list comes from film and series subtitles, so the top ranks are heavy on crime, war and swearing. That is why step 2 is by hand.
+- Stress is proposed by RUAccent for the dictionary form. It is a model, so check any word you are unsure of in Wiktionary. Two were wrong in the first batch (перед, рада) and were set by hand.
+- English glosses are written by Claude and not independently verified. Report any that look wrong.

@@ -1,0 +1,311 @@
+# lemma | English | part of speech | optional: replacement Russian with stress (when the dictionary form is not what is taught)
+# Written by Claude, to be checked by you. Anything not listed here is skipped, which is how names, crime and swearing stay out.
+мочь|to be able to, can|verb, imperfective
+всё|everything; still, all|pronoun
+так|so, like this|adverb
+но|but|conjunction
+если|if|conjunction
+бы|would (goes with a past-tense verb)|particle
+тот|that one|pronoun
+думать|to think|verb, imperfective
+чтобы|in order to, so that|conjunction
+просто|simply, just|adverb
+из|from, out of|preposition
+для|for|preposition
+ну|well, so|particle
+когда|when|conjunction
+кто|who|pronoun
+здесь|here|adverb
+такой|such, like that|adjective
+который|which, who (in a clause)|adjective
+только|only|adverb
+сделать|to do, to make|verb, perfective
+человек|person|noun, masculine
+вот|here is, there you go|particle
+от|from, away from|preposition
+хороший|good|adjective
+себя|oneself|pronoun
+почему|why|adverb
+наш|our|adjective
+или|or|conjunction
+там|there|adverb
+чем|than|conjunction
+ничего|nothing; never mind, it is fine|pronoun
+ладно|okay, fine|particle
+потому|that is why (потому что = because)|adverb
+теперь|now|adverb
+сам|myself, yourself, himself (for emphasis)|pronoun
+раз|time, once (один раз)|noun, masculine
+пойти|to go, to set off on foot|verb, perfective
+надо|must, need to|predicate
+жизнь|life|noun, feminine
+найти|to find|verb, perfective
+ли|whether; marks a yes or no question|particle
+даже|even|particle
+другой|other, different|adjective
+тоже|also, too|particle
+помочь|to help|verb, perfective
+никогда|never|adverb
+эй|hey|interjection
+смочь|to manage to, to be able to|verb, perfective
+тогда|then, in that case|adverb
+тут|here|adverb
+конечно|of course|adverb
+место|place; seat|noun, neuter
+простить|to forgive|verb, perfective
+взять|to take|verb, perfective
+иметь|to have (formal)|verb, imperfective
+вернуться|to come back|verb, perfective
+сюда|here (toward this place)|adverb
+порядок|order; everything is fine|noun, masculine
+значит|so, that means|conjunction
+всегда|always|adverb
+никто|nobody|pronoun
+смотреть|to watch, to look|verb, imperfective
+без|without|preposition
+прийти|to come, to arrive on foot|verb, perfective
+слышать|to hear|verb, imperfective
+посмотреть|to have a look|verb, perfective
+первый|first|adjective
+деньга|money|noun, plural|де+ньги
+собираться|to get ready; to plan to|verb, imperfective
+много|a lot, many|adverb
+после|after|preposition
+рука|hand, arm|noun, feminine
+случиться|to happen|verb, perfective
+самый|the most; the very|adjective
+поговорить|to have a talk|verb, perfective
+ведь|after all, you know|particle
+потом|later, then|adverb
+просить|to ask for, to request|verb, imperfective
+получить|to receive, to get|verb, perfective
+пытаться|to try, to attempt|verb, imperfective
+через|through; in (a time)|preposition
+возможно|possibly, maybe|adverb
+немного|a little|adverb
+женщина|woman|noun, feminine
+проблема|problem|noun, feminine
+остаться|to stay, to remain|verb, perfective
+слишком|too, too much|adverb
+узнать|to find out; to recognize|verb, perfective
+увидеть|to see, to catch sight of|verb, perfective
+зачем|what for, why|adverb
+последний|last|adjective
+казаться|to seem|verb, imperfective
+пора|it is time to|predicate
+доктор|doctor|noun, masculine
+ждать|to wait|verb, imperfective
+точно|exactly, for sure|adverb
+уйти|to leave, to go away|verb, perfective
+под|under|preposition
+назад|back; ago|adverb
+оставить|to leave behind|verb, perfective
+мир|world; peace|noun, masculine
+право|right (legal)|noun, neuter
+вместе|together|adverb
+помнить|to remember|verb, imperfective
+имя|first name|noun, neuter
+слово|word|noun, neuter
+поэтому|so, that is why|adverb
+маленький|small, little|adjective
+подумать|to think for a moment|verb, perfective
+снова|again|adverb
+вопрос|question|noun, masculine
+подождать|to wait a little|verb, perfective
+чувствовать|to feel|verb, imperfective
+минута|minute|noun, feminine
+вещь|thing|noun, feminine
+отлично|excellent, great|adverb
+похоже|it looks like, it seems|adverb
+забыть|to forget|verb, perfective
+выйти|to go out|verb, perfective
+начать|to begin|verb, perfective
+позволить|to allow|verb, perfective
+вид|view; kind, sort|noun, masculine
+именно|exactly, precisely|particle
+конец|end|noun, masculine
+выглядеть|to look, to appear|verb, imperfective
+искать|to look for|verb, imperfective
+никакой|no, none at all|adjective
+прямо|straight; directly|adverb
+плохой|bad|adjective
+неделя|week|noun, feminine
+разве|really? (surprised question)|particle
+послушать|to listen|verb, perfective
+лишь|only, just|particle
+рада|glad (for a woman)|adjective|ра+да
+надеяться|to hope|verb, imperfective
+ага|uh-huh, yeah|interjection
+бояться|to be afraid|verb, imperfective
+позвонить|to call on the phone|verb, perfective
+голова|head|noun, feminine
+несколько|several, a few|adverb
+случай|case; occasion|noun, masculine
+послать|to send|verb, perfective
+происходить|to happen, to go on|verb, imperfective
+пара|pair, couple|noun, feminine
+считать|to count; to consider|verb, imperfective
+совсем|completely; at all|adverb
+верить|to believe|verb, imperfective
+играть|to play|verb, imperfective
+решить|to decide|verb, perfective
+глаз|eye|noun, masculine
+про|about|preposition
+перед|in front of, before|preposition|пе+ред
+помощь|help|noun, feminine
+жаль|it is a pity; I am sorry|predicate
+туда|there (toward that place)|adverb
+действительно|really, indeed|adverb
+ребята|guys, kids|noun, plural|ребя+та
+дорога|road; way|noun, feminine
+уходить|to be leaving|verb, imperfective
+пройти|to pass, to walk through|verb, perfective
+держать|to hold|verb, imperfective
+хватить|to be enough (Хватит! = Enough!)|verb, perfective
+любой|any|adjective
+отсюда|from here|adverb
+мужчина|man|noun, masculine
+показать|to show|verb, perfective
+поехать|to set off by vehicle|verb, perfective
+следующий|next|adjective
+верно|correct, right|adverb
+история|story; history|noun, feminine
+сторона|side|noun, feminine
+настоящий|real, genuine|adjective
+насчёт|regarding, about|preposition
+милый|sweet, dear|adjective
+против|against|preposition
+произойти|to happen, to take place|verb, perfective
+месяц|month|noun, masculine
+единственный|the only, sole|adjective
+любовь|love|noun, feminine
+заниматься|to be busy with; to study|verb, imperfective
+дверь|door|noun, feminine
+использовать|to use|verb, perfective
+серьёзно|seriously|adverb
+часть|part|noun, feminine
+более|more (formal)|adverb
+итак|so, thus|conjunction
+при|at; in the presence of; during|preposition
+оба|both|number
+вообще|in general; at all|adverb
+нельзя|one must not; it is impossible|predicate
+наверное|probably|adverb
+лицо|face|noun, neuter
+ради|for the sake of|preposition
+спросить|to ask a question|verb, perfective
+комната|room|noun, feminine
+хотя|although|conjunction
+смысл|sense, meaning|noun, masculine
+сила|strength|noun, feminine
+откуда|from where|adverb
+ясно|clear; I see|adverb
+номер|number; hotel room|noun, masculine
+вести|to lead; to drive|verb, imperfective
+идея|idea|noun, feminine
+тело|body|noun, neuter
+над|above, over|preposition
+приехать|to arrive by vehicle|verb, perfective
+сердце|heart|noun, neuter
+скоро|soon|adverb
+будто|as if|conjunction
+далёкий|far, distant|adjective
+девочка|girl|noun, feminine
+план|plan|noun, masculine
+потерять|to lose|verb, perfective
+принести|to bring (carrying)|verb, perfective
+путь|way, path|noun, masculine
+между|between|preposition
+сидеть|to sit|verb, imperfective
+почти|almost|adverb
+бросить|to throw; to quit|verb, perfective
+забрать|to take away, to pick up|verb, perfective
+причина|reason|noun, feminine
+нормально|normally; fine, okay|adverb
+момент|moment|noun, masculine
+земля|earth, land, ground|noun, feminine
+хоть|at least; even if|particle
+достаточно|enough|adverb
+нога|leg, foot|noun, feminine
+быстро|quickly|adverb
+поверить|to believe|verb, perfective
+отношение|attitude; relation|noun, neuter
+проверить|to check|verb, perfective
+мальчик|boy|noun, masculine
+старый|old|adjective
+оставаться|to stay, to remain|verb, imperfective
+принять|to accept; to take|verb, perfective
+прошлый|last, past|adjective
+встреча|meeting|noun, feminine
+пусть|let (him, her, them)|particle
+шанс|chance|noun, masculine
+спасти|to save, to rescue|verb, perfective
+закончить|to finish|verb, perfective
+приходить|to come|verb, imperfective
+иногда|sometimes|adverb
+вроде|like, kind of; it seems|particle
+свет|light; the world|noun, masculine
+команда|team; command|noun, feminine
+продолжать|to continue|verb, imperfective
+рядом|next to, nearby|adverb
+вернуть|to give back|verb, perfective
+отдать|to hand over, to give back|verb, perfective
+быстрый|fast|adjective
+второй|second|adjective
+некоторый|some, certain|adjective
+попробовать|to try, to taste|verb, perfective
+попросить|to ask for|verb, perfective
+попасть|to get to; to hit|verb, perfective
+волноваться|to worry|verb, imperfective
+дорогой|dear; expensive|adjective
+правильно|correctly, right|adverb
+встречаться|to meet; to date|verb, imperfective
+новость|a piece of news|noun, feminine
+долго|for a long time|adverb
+обещать|to promise|verb, imperfective
+важно|it is important|adverb
+полный|full|adjective
+кроме|except, besides|preposition
+здорово|great, awesome|interjection
+вперёд|forward|adverb
+провести|to spend (time); to conduct|verb, perfective
+прислать|to send|verb, perfective
+остальной|the rest of|adjective
+начало|beginning|noun, neuter
+начинать|to begin|verb, imperfective
+перестать|to stop doing something|verb, perfective
+давно|long ago; for a long time|adverb
+выходить|to be going out|verb, imperfective
+душа|soul|noun, feminine
+встретиться|to meet|verb, perfective
+внимание|attention|noun, neuter
+также|also|particle
+опять|again|adverb
+открыть|to open|verb, perfective
+сначала|at first|adverb
+отличный|excellent|adjective
+компания|company; group of friends|noun, feminine
+заставить|to make someone do something|verb, perfective
+прекратить|to stop, to put an end to|verb, perfective
+захотеть|to want, to feel like|verb, perfective
+называть|to call, to name|verb, imperfective
+ночью|at night|adverb
+сразу|right away|adverb
+утром|in the morning|adverb
+привести|to bring (leading)|verb, perfective
+увидеться|to see each other|verb, perfective
+оказаться|to turn out; to end up|verb, perfective
+секунда|second (of time)|noun, feminine
+чувство|feeling|noun, neuter
+прекрасно|wonderful, beautifully|adverb
+спрашивать|to ask a question|verb, imperfective
+вечеринка|party|noun, feminine
+уехать|to leave by vehicle|verb, perfective
+получиться|to work out, to turn out|verb, perfective
+понравиться|to be liked, to appeal to|verb, perfective
+скорее|sooner; rather; quickly|adverb
+ох|oh, ouch|interjection
+тысяча|thousand|noun, feminine
+выпить|to drink|verb, perfective
+сильно|strongly, very much|adverb
+группа|group|noun, feminine

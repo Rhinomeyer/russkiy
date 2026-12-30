@@ -24,7 +24,7 @@ function checkText(src, ru) {
 const D = loadData();
 D.NOTES.forEach(n => { checkText('note', n.ru); if (n.cloze && n.ru.indexOf(n.cloze) < 0) bad('cloze not inside its sentence: ' + n.ru); });
 const ids = D.NOTES.map(n => plain(n.ru)); ids.forEach((x, i) => { if (ids.indexOf(x) !== i) bad('duplicate note: ' + x); });
-D.NOTES.forEach(n => { if (!D.CATS.some(c => c.id === n.cat)) bad('unknown category "' + n.cat + '" in: ' + n.ru); if (![0, 1, 2, 3].includes(n.tier)) bad('tier must be 1 to 3: ' + n.ru); if (!n.en) bad('missing English: ' + n.ru); });
+D.NOTES.forEach(n => { if (!D.CATS.some(c => c.id === n.cat)) bad('unknown category "' + n.cat + '" in: ' + n.ru); if (!(n.tier >= 0 && n.tier <= 5)) bad('tier must be between 0 and 5: ' + n.ru); if (!n.en) bad('missing English: ' + n.ru); });
 D.CASEDRILL.forEach(c => { checkText('case', c[1]); if (c[1].indexOf(c[3]) < 0) bad('case answer not in sentence: ' + c[1]); });
 D.ASPECT.forEach(c => { checkText('aspect', c[0].replace('___', 'а')); checkText('aspect', c[1]); checkText('aspect', c[2]); if (!['imp', 'perf'].includes(c[3])) bad('aspect answer must be imp or perf: ' + c[0]); });
 D.MOTION.forEach(c => { checkText('motion', c[0].replace('___', 'а')); checkText('motion', c[1]); checkText('motion', c[2]); if (![0, 1].includes(c[3])) bad('motion answer must be 0 or 1: ' + c[0]); });

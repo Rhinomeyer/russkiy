@@ -231,6 +231,7 @@ select,input{font-size:16px}
 
 <script src="vendor/ts-fsrs.umd.min.js"></script>
 <script src="content.js"></script>
+<script src="words.js"></script>
 <script>
 "use strict";
 /* ============================ DATA ============================ */
@@ -695,7 +696,11 @@ function newCandidates(){
       if(t==='read'?l.reps>=1:t==='cloze'?l.stability>=3:l.stability>=7) out.push(n.id+'|'+t);
     }
   }
-  for(const n of NOTE_ORDER) if(!L(n)) out.push(n.id+'|listen');
+  // New items alternate between phrases and single words (three phrases, then two words) so vocabulary builds from day one.
+  const ph=[], cw=[];
+  for(const n of NOTE_ORDER) if(!L(n)) (n.cat==='core'?cw:ph).push(n.id+'|listen');
+  const pat=[0,1,0,1,0];
+  for(let i=0;ph.length||cw.length;i++){ const w=pat[i%pat.length]?cw:ph; (w.length?w:(ph.length?ph:cw)).length&&out.push((w.length?w:(ph.length?ph:cw)).shift()); }
   return out;
 }
 function planSession(o){
