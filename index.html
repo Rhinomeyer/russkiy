@@ -118,6 +118,7 @@ select{padding:8px;border-radius:10px;border:2px solid var(--line);max-width:100
 .mic.wait{opacity:.6}
 .mut{color:var(--mute);font-size:13px}
 .sv{color:#c2410c}
+.words span.sv,.words span span{display:inline!important;margin:0!important;padding:0!important;border-radius:0!important;font-size:inherit!important;background:none!important}
 .g-m{--gc:#2f6fdb}.g-f{--gc:#d64545}.g-n{--gc:#1f8a5f}
 .bigw[class*=" g-"]{color:var(--gc)}
 .gl{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;background:var(--gc)}
@@ -851,24 +852,44 @@ function listenOnce(onState,watch){
     if(!SR) return rej('unsupported');
     try{speechSynthesis.cancel()}catch(e){}
     const r=new SR(); rec=r;
-    r.lang='ru-RU'; r.maxAlternatives=5; r.interimResults=true; r.continuous=false;
-    let got=false, settled=false, ready=false, startTimer, audioTimer, sawInterim=false;
-    const fail=c=>{ if(settled) return; settled=true; clearTimeout(startTimer); clearTimeout(audioTimer); rej(c); };
+    r.lang='ru-RU'; r.maxAlternatives=5; r.interimResults=true; r.continuous=true;
+    let got=false, settled=false, ready=false, startTimer, audioTimer, sawInterim=false, quietTimer, hardTimer, segs=[], segConf=[], lastAlts=[];
+    let firstTimer; const clearAll=()=>{ clearTimeout(firstTimer); clearTimeout(startTimer); clearTimeout(audioTimer); clearTimeout(quietTimer); clearTimeout(hardTimer); };
+    const fail=c=>{ if(settled) return; settled=true; clearAll(); rej(c); };
     const mark=()=>{ if(!ready){ ready=true; onState&&onState('ready'); } };
-    // With the level meter on, "Speak now" is shown only once the engine reports real audio. If that never comes
-    // the engine is not receiving the microphone (seen on iPhone when two things open it), so report it and let the caller recover.
-    r.onstart=()=>{ clearTimeout(startTimer); audioTimer=setTimeout(()=>{ if(!ready){ try{r.abort()}catch(e){} fail('no-audio'); } },3000); };
-    r.onaudiostart=()=>{ clearTimeout(startTimer); clearTimeout(audioTimer); mark(); };
-    r.onresult=e=>{
-      const R=e.results[e.results.length-1];
-      clearTimeout(audioTimer); mark();
-      if(!R.isFinal){ sawInterim=true; onState&&onState('interim',R[0].transcript); return; }
-      got=true; const alts=[];
-      for(let i=0;i<R.length;i++) alts.push({text:R[i].transcript,conf:R[i].confidence||0});
-      if(!settled){ settled=true; clearTimeout(startTimer); clearTimeout(audioTimer); res(alts); }
+    // Recognition keeps running while you speak, so a pause to think does not cut you off. It is closed here:
+    // 2.2 seconds after the last word, or 25 seconds in total.
+    const SILENCE=2200, MAXMS=25000; let stopping=false;
+    // stop() asks the engine for its final answer; finish() runs when it arrives (or after 1.5 seconds at the latest)
+    const closeUp=()=>{ if(stopping||settled) return; stopping=true; clearTimeout(quietTimer); try{ r.stop(); }catch(e){} setTimeout(finish,1500); };
+    const finish=()=>{
+      if(settled) return;
+      const full=segs.join(' ').trim();
+      if(!full) return fail(sawInterim?'no-words':'no-speech');
+      settled=true; got=true; clearAll();
+      try{ r.stop(); }catch(e){}
+      const alts=[{text:full,conf:segConf.length?segConf.reduce((a,x)=>a+x,0)/segConf.length:0}];
+      if(segs.length===1) lastAlts.slice(1).forEach(x=>alts.push(x));
+      res(alts);
     };
-    r.onerror=e=>{ if(!got) fail(e.error||'error') };
-    r.onend=()=>{ if(!got) fail(sawInterim?'no-words':'no-speech') };
+    r.onstart=()=>{ clearTimeout(startTimer); audioTimer=setTimeout(()=>{ if(!ready){ try{r.abort()}catch(e){} fail('no-audio'); } },3000); };
+    r.onaudiostart=()=>{ clearTimeout(startTimer); clearTimeout(audioTimer); mark(); clearTimeout(hardTimer); hardTimer=setTimeout(closeUp,MAXMS);
+      firstTimer=setTimeout(()=>{ if(!segs.length){ try{r.abort()}catch(e){} fail('no-speech'); } },9000); };
+    r.onresult=e=>{
+      clearTimeout(audioTimer); mark();
+      // rebuild the whole utterance from the result list, tolerating engines that repeat earlier text
+      segs=[]; segConf=[]; lastAlts=[];
+      for(let i=0;i<e.results.length;i++){
+        const R=e.results[i], t=(R[0].transcript||'').trim(); if(!t) continue;
+        if(segs.length&&t.startsWith(segs[segs.length-1])) segs[segs.length-1]=t; else if(!segs.includes(t)) segs.push(t);
+        if(R.isFinal){ segConf.push(R[0].confidence||0); lastAlts=[]; for(let k=0;k<R.length;k++) lastAlts.push({text:R[k].transcript,conf:R[k].confidence||0}); }
+      }
+      sawInterim=true;
+      onState&&onState('interim',segs.join(' '));
+      if(!stopping){ clearTimeout(quietTimer); quietTimer=setTimeout(closeUp,SILENCE); }
+    };
+    r.onerror=e=>{ if(!segs.length) fail(e.error||'error'); else finish(); };
+    r.onend=()=>{ if(!settled){ if(segs.length) finish(); else fail(sawInterim?'no-words':'no-speech'); } };
     // short pause after cancelling the voice so the mic does not hear the speaker
     setTimeout(()=>{
       try{ r.start(); startTimer=setTimeout(()=>{ try{r.abort()}catch(e){} fail('start-timeout') },5000); }
@@ -983,9 +1004,10 @@ async function listen2(onState){
   const t0=Date.now();
   try{
     for(let attempt=0;;attempt++){
+      const tA=Date.now();
       try{ return await listenOnce(onState,metered&&!METER.off); }
       catch(e){
-        const early=Date.now()-t0<14000;
+        const early=Date.now()-tA<4500;   // retry only when the engine gave up quickly, not after a full silent wait
         if((e==='no-speech'||e==='no-words')&&attempt<2&&early&&METER.peak>=0.015||(e==='no-speech'&&attempt<1&&early&&!metered)){ onState&&onState('retry'); continue; }
         if(metered&&(e==='audio-capture'||e==='start-timeout'||e==='error'||e==='no-audio')&&!METER.off){
           // The meter and the speech engine cannot share this microphone. Drop the meter for good on this device, keep the recognition.
