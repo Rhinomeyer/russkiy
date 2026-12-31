@@ -805,7 +805,8 @@ async function clipFor(file){
   if(!clipUrl[file]){ const r=await fetch('audio/'+file); if(!r.ok) throw new Error('audio '+r.status); clipUrl[file]=URL.createObjectURL(await r.blob()); }
   return clipUrl[file];
 }
-function stopClip(){ if(curClip){ const c=curClip; curClip=null; try{c.a.pause()}catch(e){} c.done(); } }
+// Pausing is not enough on iPhone: the element keeps the audio channel, and the microphone then hears nothing. Release it.
+function stopClip(){ if(curClip){ const c=curClip; curClip=null; try{c.a.pause(); c.a.removeAttribute('src'); c.a.load();}catch(e){} c.done(); } }
 function playClip(file,speed,cb){
   return clipFor(file).then(url=>new Promise((res,rej)=>{
     const a=new Audio(url); try{ a.preservesPitch=true; a.mozPreservesPitch=true; a.webkitPreservesPitch=true; }catch(e){}
@@ -856,10 +857,11 @@ function listenOnce(onState,watch){
     const mark=()=>{ if(!ready){ ready=true; onState&&onState('ready'); } };
     // With the level meter on, "Speak now" is shown only once the engine reports real audio. If that never comes
     // the engine is not receiving the microphone (seen on iPhone when two things open it), so report it and let the caller recover.
-    r.onstart=()=>{ clearTimeout(startTimer); if(watch){ audioTimer=setTimeout(()=>{ if(!ready){ try{r.abort()}catch(e){} fail('no-audio'); } },2500); } else setTimeout(mark,600); };
+    r.onstart=()=>{ clearTimeout(startTimer); audioTimer=setTimeout(()=>{ if(!ready){ try{r.abort()}catch(e){} fail('no-audio'); } },3000); };
     r.onaudiostart=()=>{ clearTimeout(startTimer); clearTimeout(audioTimer); mark(); };
     r.onresult=e=>{
       const R=e.results[e.results.length-1];
+      clearTimeout(audioTimer); mark();
       if(!R.isFinal){ sawInterim=true; onState&&onState('interim',R[0].transcript); return; }
       got=true; const alts=[];
       for(let i=0;i<R.length;i++) alts.push({text:R[i].transcript,conf:R[i].confidence||0});
@@ -966,22 +968,31 @@ function meterStop(){
 }
 /* Listens once. Chrome often ends a session before the first word, so a quiet failure in the first seconds is retried
    silently. If the meter shows no sound at all, say so instead of blaming the words. */
-async function listen(onState){
+const DIAG=[]; const dlog=m=>{ DIAG.push(new Date().toLocaleTimeString()+' '+m); if(DIAG.length>40) DIAG.shift(); };
+async function listen(onState0){
+  const t00=Date.now(); const onState=(st,x)=>{ if(st!=='interim') dlog(st); onState0&&onState0(st,x); };
+  dlog('listen: meter '+(METER.off?'off':'on')+', mode '+((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone?'home-screen app':'browser tab')+(curClip?', clip was playing':''));
+  try{ const r=await listen2(onState); dlog('result "'+r[0].text+'" conf '+r[0].conf+' in '+(Date.now()-t00)+'ms'); return r; }
+  catch(e){ dlog('failed: '+e+' after '+(Date.now()-t00)+'ms, peak level '+METER.peak.toFixed(3)); throw e; }
+}
+async function listen2(onState){
   try{ rec&&rec.abort(); }catch(e){}
-  await new Promise(r=>setTimeout(r,250));
+  const playing=!!curClip; stopClip(); try{speechSynthesis.cancel()}catch(e){}
+  await new Promise(r=>setTimeout(r,playing?700:300));
   const metered=await meterStart();
   const t0=Date.now();
   try{
     for(let attempt=0;;attempt++){
       try{ return await listenOnce(onState,metered&&!METER.off); }
       catch(e){
-        const early=Date.now()-t0<9000;
+        const early=Date.now()-t0<14000;
         if((e==='no-speech'||e==='no-words')&&attempt<2&&early&&METER.peak>=0.015||(e==='no-speech'&&attempt<1&&early&&!metered)){ onState&&onState('retry'); continue; }
         if(metered&&(e==='audio-capture'||e==='start-timeout'||e==='error'||e==='no-audio')&&!METER.off){
           // The meter and the speech engine cannot share this microphone. Drop the meter for good on this device, keep the recognition.
           meterStop(); METER.off=true; try{ localStorage.setItem('russkiy-nometer','1'); }catch(x){}
-          onState&&onState('retry'); await new Promise(r=>setTimeout(r,400)); return await listenOnce(onState,false);
+          onState&&onState('retry'); await new Promise(r=>setTimeout(r,400)); continue;
         }
+        if(e==='no-audio'&&attempt<2&&early){ onState&&onState('retry'); await new Promise(r=>setTimeout(r,500)); continue; }
         if(e==='no-audio') throw 'no-sound';
         if(e==='no-speech'||e==='no-words') throw metered&&METER.peak<0.015?'no-sound':e;
         throw e;
@@ -1958,6 +1969,7 @@ $('#btnSet').onclick=()=>{
   o.innerHTML=`<div class="modal"><h2>Settings</h2>
     <p><b>Russian voice</b><br><select id="vs">${ruVoices.length?ruVoices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===(pickVoice()||{}).voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option>No Russian voice found</option>'}</select></p>
     <p><b>Speaking strictness</b><br><select id="stc"><option value="easy" ${S.strict==='easy'?'selected':''}>Easy (forgiving)</option><option value="normal" ${S.strict==='normal'?'selected':''}>Normal</option><option value="strict" ${S.strict==='strict'?'selected':''}>Strict</option></select></p>
+    <details><summary class="mut">Microphone log (send me this if speech fails)</summary><pre id="dg" style="white-space:pre-wrap;font-size:12px"></pre></details>
     <p><label><input type="checkbox" id="mtr"${METER.off?'':' checked'}> Mic level animation (turn off if speech recognition misses you)</label></p>
     ${hasAudio()?`<p><label><input type="checkbox" id="ua"${S.useAudio!==false?' checked':''}> Use recorded voice when available</label><br><button class="btn ghost sm" id="offl" style="margin-top:6px">Save audio for offline</button> <span class="mut" id="offs"></span></p>`:''}
     <p><b>Review retention</b><br><select id="ret"><option value="0.85">0.85, fewer reviews</option><option value="0.9">0.90, recommended</option><option value="0.92">0.92, more reviews</option></select></p>
@@ -1975,6 +1987,7 @@ $('#btnSet').onclick=()=>{
   renderSyncBox(o);
   $('#vs',o).onchange=e=>{S.voice=e.target.value;save()};
   $('#sr',o).oninput=e=>{S.slow=parseFloat(e.target.value);$('#sv',o).textContent=S.slow;save()};
+  $('#dg',o).textContent=DIAG.join('\n')||'No listening yet this visit.';
   $('#mtr',o).onchange=e=>{ METER.off=!e.target.checked; try{ localStorage.setItem('russkiy-nometer',METER.off?'1':'0'); }catch(x){} };
   if($('#ua',o)){
     $('#ua',o).onchange=e=>{ S.useAudio=e.target.checked; save(); };
