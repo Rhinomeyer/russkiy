@@ -98,6 +98,7 @@ input.ans:focus{outline:none;border-color:var(--blue)}
 .mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:40px;box-shadow:0 6px 0 var(--blued);margin:18px auto 6px;display:grid;place-items:center}
 .mic:active{transform:translateY(4px);box-shadow:0 2px 0 var(--blued)}
 .mic.rec{background:var(--red);box-shadow:0 6px 0 var(--redd);animation:pulse 1s infinite}
+.mic.rec.lv{animation:none;transform:scale(calc(1 + var(--lv,0)*.28));box-shadow:0 6px 0 var(--redd),0 0 0 calc(var(--lv,0)*30px) rgba(224,60,60,.22),0 0 0 calc(var(--lv,0)*52px) rgba(224,60,60,.10);transition:transform .05s linear}
 @keyframes pulse{50%{transform:scale(1.07)}}
 .status{min-height:48px;margin-top:8px;font-size:16px}
 .words span{display:inline-block;margin:2px 4px;padding:2px 10px;border-radius:10px;font-weight:800;font-size:26px}
@@ -844,26 +845,26 @@ let rec=null;
 function stopAudio(){ stopClip(); try{speechSynthesis.cancel()}catch(e){} try{rec&&rec.abort()}catch(e){} rec=null; }
 // Resolves to a list of {text, conf}. onState('ready') fires when the mic is really open,
 // onState('interim', text) shows what is being heard live.
-function listen(onState){
+function listenOnce(onState){
   return new Promise((res,rej)=>{
     if(!SR) return rej('unsupported');
     try{speechSynthesis.cancel()}catch(e){}
     const r=new SR(); rec=r;
     r.lang='ru-RU'; r.maxAlternatives=5; r.interimResults=true; r.continuous=false;
-    let got=false, settled=false, ready=false, startTimer;
+    let got=false, settled=false, ready=false, startTimer, sawInterim=false;
     const fail=c=>{ if(settled) return; settled=true; clearTimeout(startTimer); rej(c); };
     const mark=()=>{ if(!ready){ ready=true; onState&&onState('ready'); } };
     r.onstart=()=>{ clearTimeout(startTimer); setTimeout(mark,600); };
     r.onaudiostart=()=>{ clearTimeout(startTimer); mark(); };
     r.onresult=e=>{
       const R=e.results[e.results.length-1];
-      if(!R.isFinal){ onState&&onState('interim',R[0].transcript); return; }
+      if(!R.isFinal){ sawInterim=true; onState&&onState('interim',R[0].transcript); return; }
       got=true; const alts=[];
       for(let i=0;i<R.length;i++) alts.push({text:R[i].transcript,conf:R[i].confidence||0});
       if(!settled){ settled=true; clearTimeout(startTimer); res(alts); }
     };
     r.onerror=e=>{ if(!got) fail(e.error||'error') };
-    r.onend=()=>{ if(!got) fail('no-speech') };
+    r.onend=()=>{ if(!got) fail(sawInterim?'no-words':'no-speech') };
     // short pause after cancelling the voice so the mic does not hear the speaker
     setTimeout(()=>{
       try{ r.start(); startTimer=setTimeout(()=>{ try{r.abort()}catch(e){} fail('start-timeout') },5000); }
@@ -925,12 +926,60 @@ const SR_ERR={
   'not-allowed':'Microphone access is blocked. Allow it from the icon in the address bar, then try again.',
   'service-not-allowed':'Microphone access is blocked. Allow it from the icon in the address bar, then try again.',
   'no-speech':'I did not hear anything. Tap the mic and speak right after it turns red.',
+  'no-sound':'The microphone is not picking up any sound. Check it is not muted or covered, and that this site is allowed to use it.',
+  'no-words':'I heard sound but could not make out words. Try again a little closer and slower.',
   'audio-capture':'No microphone was found.',
   'network':'Speech recognition in Chrome needs an internet connection.',
   'aborted':'Stopped.',
   'start-timeout':'The microphone did not start. Check the browser has mic permission, then try again.',
   'error':'Something went wrong with the microphone. Try again.'
 };
+
+/* ---- microphone level meter: drives the mic button animation and tells silence from a bad recognition ---- */
+const METER={off:false,stream:null,ctx:null,raf:0,lv:0,peak:0};
+async function meterStart(){
+  METER.peak=0; METER.lv=0;
+  if(METER.off||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)) return false;
+  try{
+    METER.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const AC=window.AudioContext||window.webkitAudioContext; METER.ctx=new AC(); if(METER.ctx.state==='suspended') await METER.ctx.resume();
+    const an=METER.ctx.createAnalyser(); an.fftSize=512; METER.ctx.createMediaStreamSource(METER.stream).connect(an);
+    const buf=new Uint8Array(an.fftSize);
+    const tick=()=>{
+      an.getByteTimeDomainData(buf); let sum=0; for(let i=0;i<buf.length;i++){ const v=(buf[i]-128)/128; sum+=v*v; }
+      const rms=Math.sqrt(sum/buf.length), target=Math.min(1,rms*7);
+      METER.lv=target>METER.lv?target:METER.lv*0.85+target*0.15; METER.peak=Math.max(METER.peak,rms);
+      const m=document.querySelector('.mic.rec'); if(m){ m.classList.add('lv'); m.style.setProperty('--lv',METER.lv.toFixed(3)); }
+      METER.raf=requestAnimationFrame(tick);
+    };
+    tick(); return true;
+  }catch(e){ meterStop(); METER.off=true; return false; }
+}
+function meterStop(){
+  cancelAnimationFrame(METER.raf); METER.raf=0;
+  try{ METER.stream&&METER.stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+  try{ METER.ctx&&METER.ctx.close(); }catch(e){}
+  METER.stream=null; METER.ctx=null;
+  document.querySelectorAll('.mic.lv').forEach(m=>{ m.classList.remove('lv'); m.style.removeProperty('--lv'); });
+}
+/* Listens once. Chrome often ends a session before the first word, so a quiet failure in the first seconds is retried
+   silently. If the meter shows no sound at all, say so instead of blaming the words. */
+async function listen(onState){
+  const metered=await meterStart();
+  const t0=Date.now();
+  try{
+    for(let attempt=0;;attempt++){
+      try{ return await listenOnce(onState); }
+      catch(e){
+        const early=Date.now()-t0<9000;
+        if((e==='no-speech'||e==='no-words')&&attempt<2&&early&&METER.peak>=0.015||(e==='no-speech'&&attempt<1&&early&&!metered)){ onState&&onState('retry'); continue; }
+        if(metered&&(e==='audio-capture'||e==='start-timeout'||e==='error')&&!METER.off){ meterStop(); METER.off=true; return await listenOnce(onState); }
+        if(e==='no-speech'||e==='no-words') throw metered&&METER.peak<0.015?'no-sound':e;
+        throw e;
+      }
+    }
+  } finally { meterStop(); }
+}
 
 /* ============================ ROUTER / VIEWS ============================ */
 let BACK='home';
